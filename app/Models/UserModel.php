@@ -201,6 +201,12 @@ class UserModel extends Model
         ]);
     }
 
+    public function getByEmail(string $email): ?User
+    {
+        return $this->where('u_Account', $email)
+            ->first();
+    }
+
     private function createBaseBuilder(): BaseBuilder
     {
         return $this->builder('users u')
@@ -239,5 +245,64 @@ class UserModel extends Model
                 ->orLike('u.u_Phone', $params['keyword'])
                 ->groupEnd();
         }
+    }
+
+    /**
+     * 查找指定據點底下所有非自動投票的群組帳號
+     *
+     * @param int $locationId 據點ID
+     * @return array 群組帳號列表
+     */
+    public function findNonAutoVoteGroupUsersByLocation(int $locationId): array
+    {
+        return $this->where('u_l_Id', $locationId)
+            ->where('u_r_Id', self::ROLE_GROUP) // 群組帳號
+            ->where('u_CanAutoVote', 0) // 排除自動投票的用戶
+            ->findAll();
+    }
+
+    /**
+     * 查找指定據點底下直接關聯的非自動投票一般帳號（沒有父級群組）
+     *
+     * @param int $locationId 據點ID
+     * @return array 一般帳號列表
+     */
+    public function findDirectNormalUsersByLocation(int $locationId): array
+    {
+        return $this->where('u_l_Id', $locationId)
+            ->where('u_r_Id', self::ROLE_NOMAL) // 一般帳號
+            ->where('u_CanAutoVote', 0) // 排除自動投票的用戶
+            ->groupStart()
+                ->where('u_ParentId IS NULL', null, false) // 沒有父帳號
+                ->orWhere('u_ParentId', 0) // 或父帳號為0
+            ->groupEnd()
+            ->findAll();
+    }
+
+    /**
+     * 查找指定父級底下所有非自動投票的一般帳號
+     *
+     * @param int $parentId 父級ID
+     * @return array 一般帳號列表
+     */
+    public function findNonAutoVoteNormalUsersByParent(int $parentId): array
+    {
+        return $this->where('u_ParentId', $parentId)
+            ->where('u_r_Id', self::ROLE_NOMAL) // 一般帳號
+            ->where('u_CanAutoVote', 0) // 排除自動投票的用戶
+            ->findAll();
+    }
+
+    /**
+     * 查找指定據點的管理者帳號和據點帳號
+     *
+     * @param int $locationId 據點ID
+     * @return array 帳號列表
+     */
+    public function findAdminAndLocationUsersByLocation(int $locationId): array
+    {
+        return $this->where('u_l_Id', $locationId)
+            ->whereIn('u_r_Id', [self::ROLE_ADMIN, self::ROLE_LOCATION]) // 管理者帳號和據點帳號
+            ->findAll();
     }
 }

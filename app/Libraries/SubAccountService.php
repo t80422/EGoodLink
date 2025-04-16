@@ -83,11 +83,4 @@ class SubAccountService
 
         return $subAccount;
     }
-
-    public function getAutoVoteSubAccounts(int $userId): array
-    {
-        $datas = $this->saModel->getAutoVoteData($userId);
-
-        return $datas;
-    }
 }

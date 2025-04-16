@@ -39,6 +39,9 @@ class StockholderGiftsModel extends Model
         // 篩選條件
         $builder = $this->applyFilters($builder, $params);
 
+        // 排序
+        $builder->orderBy('sg_UpdatedAt', 'DESC');
+
         // 計算總筆數
         $total = $builder->countAllResults(false);
 
@@ -264,5 +267,35 @@ class StockholderGiftsModel extends Model
                 'p.p_sg_Id = latest.p_sg_Id AND p.p_Id = latest.latest_p_Id',
                 'left'
             );
+    }
+
+    /**
+     * 根據股票代碼列表獲取股東會信息
+     *
+     * @param array $stockCodes 股票代碼列表
+     * @return array 股東會信息
+     */
+    public function findByStockCodes(array $stockCodes): array
+    {
+        if (empty($stockCodes)) {
+            return [];
+        }
+        
+        return $this->whereIn('sg_StockCode', $stockCodes)->findAll();
+    }
+
+    /**
+     * 獲取當前日期在有效投票期間內且有發放紀念品的股東會
+     * 
+     * @return array 股東會列表
+     */
+    public function getActiveStockholderGifts(): array
+    {
+        $today = date('Y-m-d');
+        
+        return $this->where('sg_VotingDateStart <=', $today)
+            ->where('sg_VotingDateEnd >=', $today)
+            ->where('sg_GiftStatus >=', 2)
+            ->findAll();
     }
 }

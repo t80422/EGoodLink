@@ -107,12 +107,16 @@ class OrderModel extends Model
                 o.o_Status,
                 o.o_AccountNum,
                 o.o_Memo,
-                s.s_Number
+                s.s_Number,
+                o.o_VoteImg,
+                o.o_VoteImgUploadTime
             ')
             ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
-            ->join('shipments s', 's.s_Id = o.o_s_Id', 'left');
-
+            ->join('shipments s', 's.s_Id = o.o_s_Id', 'left')
+            ->join('users u', 'u.u_Id = sa.sa_u_Id')
+            ->where('u.u_Id', $params['userId']);
+        
         // 年分
         if (!empty($params['year'])) {
             $startDate = $params['year'] . '-01-01';
@@ -122,7 +126,7 @@ class OrderModel extends Model
         }
 
         // 狀態
-        if (isset($params['status'])) {
+        if (!empty($params['status'])) {
             $builder->where('o_Status', $params['status']);
         }
 
@@ -143,12 +147,12 @@ class OrderModel extends Model
         }
 
         // 開會性質
-        if (isset($params['meetingType'])) {
+        if (!empty($params['meetingType'])) {
             $builder->where('sg_MeetingType', $params['meetingType']);
         }
 
         // 市場別
-        if (isset($params['marketType'])) {
+        if (!empty($params['marketType'])) {
             $builder->where('sg_MarketType', $params['marketType']);
         }
 
@@ -180,6 +184,7 @@ class OrderModel extends Model
         }
 
         $sgIds = array_unique(array_column($orders, 'o_sg_Id'));
+        log_message('debug', print_r($sgIds, true));
 
         // 取得文件組合
         $docBuilder = $this->db->table('document_combinations')
@@ -228,7 +233,9 @@ class OrderModel extends Model
                 'shipmentNumber' => $order['s_Number'],
                 'docCombine' => isset($docMap[$sgId])
                     ? array_values($docMap[$sgId])
-                    : []
+                    : [],
+                'hasVoteImg' => !empty($order['o_VoteImg']),
+                'voteImgUploadTime' => $order['o_VoteImgUploadTime']
             ];
             $processOrders[] = $orderData;
         }

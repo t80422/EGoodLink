@@ -55,10 +55,7 @@ class OrderController extends BaseApiController
     {
         try {
             $params = $this->request->getGet();
-            $userId = $this->authSer->getUser()->id;
-            $subAccIds = $this->saModel->getIdsByUserId($userId);
-
-            $params['subAccountIds'] = array_column($subAccIds, 'id');
+            $params['userId'] = $this->authSer->getUser()->id;
             $result = $this->ordModel->getList($params);
 
             return $this->successResponse('', $result);
@@ -132,26 +129,6 @@ class OrderController extends BaseApiController
             return $this->successResponse('', $options);
         } catch (Exception $e) {
             return $this->errorResponse('取得更多條件錯誤', $e);
-        }
-    }
-
-    // 投票圖片上傳
-    public function uploadVoteImg($id = null)
-    {
-        try {
-            // 檢查是否有上傳圖片
-            $img = $this->request->getFile('img');
-
-            if (!$img || !$img->isValid()) {
-                return $this->errorResponse('請選擇要上傳的圖片');
-            }
-
-            // 處理圖片上傳
-            $this->orderSer->handleVoteImgUpload((int)$id, $img);
-
-            return $this->successResponse();
-        } catch (Exception $e) {
-            return $this->errorResponse('投票圖片上傳錯誤', $e);
         }
     }
 }

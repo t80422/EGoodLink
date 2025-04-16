@@ -96,48 +96,18 @@ class SubAccountModel extends Model
             ->findAll();
     }
 
-    public function getAutoVoteData(int $userId): array
+    /**
+     * 根據用戶ID列表獲取所有子帳號
+     *
+     * @param array $userIds 用戶ID列表
+     * @return array 子帳號列表
+     */
+    public function findByUserIds(array $userIds): array
     {
-        $result = $this->builder('orders o')
-            ->select('
-            sa.sa_Id,
-            sa.sa_IdCardNum,
-            o.o_Id,
-            sg.sg_StockCode
-        ')
-            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
-            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
-            ->where([
-                'sa.sa_u_Id' => $userId,
-                'o.o_Status' => 0,
-                'o.o_VoteImg IS NULL' => null
-            ])
-            ->get()
-            ->getResultArray();
-
-        // 重組資料結構
-        $processedAccounts = [];
-
-        foreach ($result as $row) {
-            $saId = $row['sa_Id'];
-
-            // 如果這個子帳號還沒有被處理過
-            if (!isset($processedAccounts[$saId])) {
-                $processedAccounts[$saId] = [
-                    'id' => $saId,
-                    'idCardNum' => $row['sa_IdCardNum'],
-                    'orders' => []
-                ];
-            }
-
-            // 添加委託資訊
-            $processedAccounts[$saId]['orders'][] = [
-                'id' => $row['o_Id'],
-                'stockCode' => $row['sg_StockCode']
-            ];
+        if (empty($userIds)) {
+            return [];
         }
-
-        // 轉換成索引陣列
-        return array_values($processedAccounts);
+        
+        return $this->whereIn('sa_u_Id', $userIds)->findAll();
     }
 }

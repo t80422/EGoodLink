@@ -2,7 +2,6 @@
 
 namespace App\Filters;
 
-use App\Libraries\AuthService;
 use App\Libraries\JWTService;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;

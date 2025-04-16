@@ -26,7 +26,26 @@ class SubAccountController extends BaseApiController
                 'name' => $this->request->getVar('name'),
                 'idCardNum' => $this->request->getVar('idCardNum'),
                 'memo' => $this->request->getVar('memo'),
-                'userId' => $this->authSer->getUser()->id
+                'userId' =>$this->authSer->getUser()->id
+            ];
+
+            $this->saSer->createSubAccount($data);
+
+            return $this->successResponse('新增成功');
+        } catch (\Exception $e) {
+            return $this->errorResponse('新增時發生錯誤', $e);
+        }
+    }
+
+    // 新增
+    public function create_backend($userId = null)
+    {
+        try {
+            $data = [
+                'name' => $this->request->getVar('name'),
+                'idCardNum' => $this->request->getVar('idCardNum'),
+                'memo' => $this->request->getVar('memo'),
+                'userId' => $userId
             ];
 
             $this->saSer->createSubAccount($data);
@@ -145,22 +164,6 @@ class SubAccountController extends BaseApiController
             return $this->successResponse('', $result);
         } catch (Exception $e) {
             return $this->errorResponse('取得列表時發生錯誤', $e);
-        }
-    }
-
-    // 取得用戶的子帳號及待投票股票資訊
-    public function getAutoVoteAccounts($userId = null)
-    {
-        try {
-            if (!$userId) {
-                return $this->errorResponse('無效的用戶ID');
-            }
-
-            $result = $this->saSer->getAutoVoteSubAccounts((int)$userId);
-
-            return $this->successResponse('', $result);
-        } catch (Exception $e) {
-            return $this->errorResponse('取得用戶的子帳號及待投票股票資訊 錯誤', $e);
         }
     }
 }

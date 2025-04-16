@@ -66,29 +66,10 @@ class AuthService
                 'id' => $user->id,
                 'name' => $user->name,
                 'roleId' => $user->roleId,
-                'email' => $user->email
+                'email' => $user->email,
+                'canAutoVote' => $user->canAutoVote
             ]
         ];
-    }
-
-    /**
-     * E股投登入
-     *
-     * @param string $account
-     * @param string $password
-     * @return boolean
-     */
-    public function login_autoVote(string $account, string $password)
-    {
-        $user = $this->userModel->getByAccount($account);
-
-        if (!$user || !$this->userModel->verifyPassword($password, $user->password)) {
-            throw new Exception('帳號或密碼錯誤');
-        }
-
-        if (!$user->canAutoVote) {
-            throw new Exception('未授權使用E股投');
-        }
     }
 
     public function verifyEmail(string $token)

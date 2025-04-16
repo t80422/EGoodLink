@@ -4,15 +4,17 @@ namespace App\Controllers\Api;
 
 use App\Libraries\AuthService;
 use Exception;
-
+use App\Models\UserModel;
 // 認證
 class AuthController extends BaseApiController
 {
     private $authSer;
+    private $userModel;
 
     public function __construct()
     {
         $this->authSer = new AuthService();
+        $this->userModel = new UserModel();
     }
 
     // 登入
@@ -34,6 +36,29 @@ class AuthController extends BaseApiController
         }
     }
 
+    // 後台登入
+    public function login_backend()
+    {
+        try {
+            $account = $this->request->getVar('email');
+            $password = $this->request->getVar('password');
+
+            if (empty($account) || empty($password)) {
+                return $this->errorResponse('請輸入帳號和密碼');
+            }
+            
+            $result = $this->authSer->login($account, $password);
+
+            if ($result['user']['roleId'] != 1 && $result['user']['roleId'] != 2) {
+                return $this->errorResponse('無權限訪問');
+            }
+
+            return $this->successResponse('', $result);
+        } catch (\Exception $e) {
+            return $this->errorResponse('登入時發生錯誤', $e);
+        }
+    }
+
     // E股投-登入
     public function login_autoVote()
     {
@@ -45,9 +70,13 @@ class AuthController extends BaseApiController
                 return $this->errorResponse('請輸入帳號和密碼');
             }
 
-            $this->authSer->login_autoVote($account, $password);
+            $result = $this->authSer->login($account, $password);
 
-            return $this->successResponse();
+            if(!$result['user']['canAutoVote']) {
+                return $this->errorResponse('無權限訪問');
+            }
+
+            return $this->successResponse('', $result);
         } catch (Exception $e) {
             return $this->errorResponse('E股投-登入錯誤', $e);
         }
@@ -136,6 +165,31 @@ class AuthController extends BaseApiController
             return $this->successResponse();
         } catch (Exception $e) {
             return $this->errorResponse('重置密碼時發生錯誤', $e);
+        }
+    }
+
+    // 重設密碼
+    public function resetPassword_backend()
+    {
+        try {
+            $email = $this->request->getVar('email');
+            $password = $this->request->getVar('password');
+
+            if (empty($email) || empty($password)) {
+                return $this->errorResponse('請提供電子郵件和密碼');
+            }
+
+            $user = $this->userModel->getByEmail($email);
+
+            if (!$user) {
+                return $this->errorResponse('找不到使用者');
+            }
+
+            $this->userModel->resetPsw($user->id, $password);
+
+            return $this->successResponse();
+        } catch (Exception $e) {
+            return $this->errorResponse('重設密碼時發生錯誤', $e);
         }
     }
 

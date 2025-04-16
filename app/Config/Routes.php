@@ -10,7 +10,9 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     // 認證相關路由
     $routes->group('auth', static function ($routes) {
         $routes->get('verify-reset/(:segment)', 'AuthController::verifyResetToken/$1');
-        $routes->post('login', 'AuthController::login');
+        $routes->post('login', 'AuthController::login'); // 前台登入
+        $routes->post('login-backend', 'AuthController::login_backend'); // 後台登入
+        $routes->post('login-autoVote', 'AuthController::login_autoVote'); // E股投登入
         $routes->post('resend-verification', 'AuthController::resendVerification');
         $routes->post('register', 'UserController::create');
         $routes->post('request-reset', 'AuthController::requestPasswordReset');
@@ -38,6 +40,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->post('/', 'UserController::create');
             $routes->put('(:num)', 'UserController::edit/$1');
             $routes->delete('(:num)', 'UserController::delete/$1');
+            $routes->post('reset-password', 'AuthController::resetPassword_backend'); // 重設密碼
         });
 
         // 子帳號
@@ -45,6 +48,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('(:num)', 'SubAccountController::getUserSubAccounts/$1');
             $routes->get('detail/(:num)', 'SubAccountController::detail_Admin/$1');
             $routes->put('(:num)', 'SubAccountController::edit_admin/$1');
+            $routes->post('(:num)', 'SubAccountController::create_backend/$1');
         });
 
         // 最新消息
@@ -106,6 +110,11 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('/', 'StockholderGiftsController::getStockholderInfos');
             $routes->put('/', 'StockholderGiftsController::updateInfo');
         });
+
+        // 電子投票
+        $routes->group('evote', static function ($routes) {
+            $routes->get('pending-votes/(:num)', 'EVoteController::getUserPendingVotes/$1'); // 查看特定用戶尚未投票的列表
+        });
     });
 
     // 客戶端路由
@@ -140,6 +149,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('detail', 'OrderController::detail');
             $routes->get('conditions', 'OrderController::getConditions');
             $routes->post('batch', 'OrderController::batchCreate');
+            $routes->post('upload/(:num)', 'OrderController::uploadVoteImg/$1');
             $routes->put('(:num)', 'OrderController::edit/$1');
             $routes->delete('(:num)', 'OrderController::delete/$1');
         });
@@ -149,13 +159,13 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('/', 'ShipmentController::getMyShipmentList');
             $routes->get('(:num)', 'ShipmentController::detail/$1');
         });
+
     });
 
     // E股投路由
-    $routes->group('autoVote', static function ($routes) {
-        $routes->post('login', 'AuthController::login_autoVote'); // 登入
-        $routes->get('(:num)', 'SubAccountController::getAutoVoteAccounts/$1'); // 取得子帳號資訊
-        $routes->post('vote-img/(:num)', 'OrderController::uploadVoteImg/$1'); // 投票圖片上傳
+    $routes->group('autoVote', ['filter' => 'auth'], static function ($routes) {
+        $routes->get('(:num)', 'EVoteController::getUserPendingVotes/$1'); // 查看尚未投票的列表
+        $routes->post('/', 'EVoteController::uploadVoteImg'); // 投票圖片上傳
     });
 
     // 公開路由

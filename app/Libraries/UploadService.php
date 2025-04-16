@@ -25,6 +25,22 @@ class UploadService
         }
     }
 
+    public function uploadFileForWritable($file,string $directory,string $newName){
+        try {
+            $path = WRITEPATH . 'uploads/' . $directory;
+
+            if (!is_dir($path)) {
+                if (!mkdir($path, 0777, true)) {
+                    throw new Exception('無法創建目錄');
+                }
+            }
+
+            $file->move($path, $newName);
+        } catch (\Exception $e) {
+            throw new Exception('上傳檔案失敗:' . $e->getMessage());
+        }
+    }
+
     public function deleteFile(string $fileName, string $directory)
     {
         $fullPath = FCPATH . 'uploads/' . $directory . '/' . $fileName;

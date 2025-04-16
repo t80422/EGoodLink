@@ -117,8 +117,15 @@ class LocationController extends BaseApiController
                 $data['l_Image'] = $newName;
             }
 
+            if($data['deleteImage']){
+                $data['l_Image'] = null;
+                if($oldImg){
+                    $this->uploadSer->deleteFile($oldImg, $this->fileDir);
+                }
+            }
+
             if(!$this->locationModel->update($id, $data)){
-                return $this->errorResponse('新增失敗');
+                return $this->errorResponse('修改失敗');
             }
 
             if (isset($newName)) {
@@ -186,6 +193,7 @@ class LocationController extends BaseApiController
             'l_Phone' => $this->request->getVar('phone'),
             'l_Address' => $this->request->getVar('address'),
             'l_LineLink' => $this->request->getVar('lineLink'),
+            'deleteImage' =>(bool) $this->request->getVar('deleteImage')
         ];
     }
 }
