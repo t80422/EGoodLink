@@ -305,4 +305,18 @@ class UserModel extends Model
             ->whereIn('u_r_Id', [self::ROLE_ADMIN, self::ROLE_LOCATION]) // 管理者帳號和據點帳號
             ->findAll();
     }
+
+    /**
+     * 獲取群組帳號下所有一般帳號的ID
+     *
+     * @param int $groupId 群組帳號ID
+     * @return array 一般帳號ID列表
+     */
+    public function getMemberIdsByGroupId(int $groupId): array
+    {
+        return $this->where('u_ParentId', $groupId)
+            ->where('u_r_Id', self::ROLE_NOMAL) // 一般帳號
+            ->select('u_Id')
+            ->findAll();
+    }
 }

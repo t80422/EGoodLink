@@ -22,24 +22,22 @@ class LocationController extends BaseApiController
     public function index()
     {
         try {
-            $locations = $this->locationModel->findAll();
+            // 從請求獲取參數
+            $params = $this->request->getVar();
+            
+            // 使用 Model 的分頁功能
+            $paginatedData = $this->locationModel->getList($params);
+            
+            // 格式化每筆數據
+            $formattedItems = [];
+            foreach ($paginatedData['items'] as $location) {
+                $formattedItems[] = $location->formatForList();
+            }
+            
+            // 替換原始項目為格式化後的項目
+            $paginatedData['items'] = $formattedItems;
 
-            $format = array_map(function ($location) {
-                return [
-                    'id' => $location['l_Id'],
-                    'name' => $location['l_Name'],
-                    'phone' => $location['l_Phone'],
-                    'address' => $location['l_Address'],
-                    'lineLink' => $location['l_LineLink'],
-                    'imgUrl' => $location['l_Image'] ? base_url('uploads/' . $this->fileDir . '/' . $location['l_Image']) : null
-                ];
-            }, $locations);
-
-            $data = [
-                'items' => $format
-            ];
-
-            return $this->successResponse('Success', $data);
+            return $this->successResponse('Success', $paginatedData);
         } catch (\Exception $e) {
             return $this->errorResponse('取得據點列表時發生錯誤', $e);
         }
@@ -80,17 +78,8 @@ class LocationController extends BaseApiController
                 return $this->errorResponse('找不到指定據點');
             }
 
-            $data = [
-                'id' => $location['l_Id'],
-                'name' => $location['l_Name'],
-                'phone' => $location['l_Phone'],
-                'address' => $location['l_Address'],
-                'lineLink' => $location['l_LineLink']
-            ];
-
-            if (isset($location['l_Image'])) {
-                $data['imageUrl'] = base_url('uploads/' . $this->fileDir . '/' . $location['l_Image']);
-            }
+            // 使用 Entity 的 formatForDetail 方法
+            $data = $location->formatForDetail();
 
             return $this->successResponse('Success', $data);
         } catch (\Exception $e) {
@@ -110,7 +99,7 @@ class LocationController extends BaseApiController
 
             $data = $this->getDataFromRequest();
             $image = $this->request->getFile('image');
-            $oldImg = $location['l_Image'];
+            $oldImg = $location->image;
 
             if ($image && $image->isValid()) {
                 $newName = $image->getRandomName();
@@ -152,7 +141,7 @@ class LocationController extends BaseApiController
                 return $this->errorResponse('找不到指定據點');
             }
 
-            $oldImg = $location['l_Image'];
+            $oldImg = $location->image;
 
             if (!$this->locationModel->delete($id)) {
                 return $this->errorResponse('刪除失敗');
@@ -172,12 +161,11 @@ class LocationController extends BaseApiController
     public function getOptions()
     {
         try {
-            $locations = $this->locationModel->select(['l_Id', 'l_Name'])->findAll();
+            $locations = $this->locationModel->findAll();
+            
+            // 使用 Entity 的 formatForOption 方法
             $options = array_map(function ($location) {
-                return [
-                    'value' => $location['l_Id'],
-                    'label' => $location['l_Name']
-                ];
+                return $location->formatForOption();
             }, $locations);
 
             return $this->successResponse('Success', ['options' => $options]);

@@ -32,14 +32,18 @@ class NewsController extends BaseApiController
     public function index()
     {
         try {
-            $datas = $this->newsModel->getList();
-            $result = [];
-
-            foreach ($datas as $data) {
-                $result[] = $this->formatData($data);
+            $params = $this->request->getVar();
+            $paginatedData = $this->newsModel->getList($params);
+            
+            // 格式化每一條新聞資料
+            $formattedItems = [];
+            foreach ($paginatedData['items'] as $data) {
+                $formattedItems[] = $this->formatData($data);
             }
+            
+            $paginatedData['items'] = $formattedItems;
 
-            return $this->successResponse('', $result);
+            return $this->successResponse('', $paginatedData);
         } catch (Exception $e) {
             return $this->errorResponse('取得列表時發生錯誤', $e);
         }

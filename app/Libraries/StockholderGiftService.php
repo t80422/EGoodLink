@@ -16,45 +16,86 @@ class StockholderGiftService
     private $msSer;
     private $productSer;
 
-    public function __construct()
-    {
-        $this->sgModel = new StockholderGiftsModel();
-        $this->docModel = new DocumentModel();
-        $this->docSer = new DocumentService();
-        $this->msSer = new MOPSScraperService();
-        $this->productSer = new ProductService();
+    /**
+     * 建構子
+     * 
+     * @param StockholderGiftsModel|null $sgModel 股東會資訊模型
+     * @param DocumentModel|null $docModel 文件模型
+     * @param DocumentService|null $docSer 文件服務
+     * @param MOPSScraperService|null $msSer MOPS爬蟲服務
+     * @param ProductService|null $productSer 紀念品服務
+     */
+    public function __construct(
+        $sgModel = null, 
+        $docModel = null, 
+        $docSer = null, 
+        $msSer = null, 
+        $productSer = null
+    ) {
+        $this->sgModel = $sgModel ?? new StockholderGiftsModel();
+        $this->docModel = $docModel ?? new DocumentModel();
+        $this->docSer = $docSer ?? new DocumentService();
+        $this->msSer = $msSer ?? new MOPSScraperService();
+        $this->productSer = $productSer ?? new ProductService();
     }
 
-    public function getList(array $params = [])
+    /**
+     * 取得股東會紀念品列表，連同相關的文件組合
+     *
+     * @param array $params 查詢參數
+     * @return array 包含分頁資訊和格式化的股東會紀念品列表
+     */
+    public function getList(array $params = [],string $context): array
     {
-        $datas = $this->sgModel->getList($params);
+        // 從模型取得原始列表資料
+        $datas = $this->sgModel->getList($params,$context);
 
+        // 如果沒有資料，直接返回
         if (empty($datas['items'])) {
             return $datas;
         }
 
+        // 提取所有項目的 ID
         $allIds = array_column($datas['items'], 'id');
+        
+        // 一次性獲取所有相關的文件組合
         $documentCombinations = $this->docModel->getDocCombinsBySGIds($allIds);
+        
+        // 對每個項目進行格式化處理
         $formatItems = array_map(
             fn(StockholderGift $item) => $item->formatForList($documentCombinations),
             $datas['items']
         );
 
+        // 用格式化後的資料替換原始資料
         $datas['items'] = $formatItems;
 
         return $datas;
     }
 
+    /**
+     * 取得股東會紀念品詳細資訊
+     *
+     * @param int $id 股東會紀念品ID
+     * @return array 股東會紀念品詳細資訊和相關文件組合
+     * @throws Exception 當找不到對應ID的紀念品時
+     */
     public function getDetail(int $id): array
     {
+        // 查詢指定ID的股東會紀念品
         $data = $this->sgModel->find($id);
 
         if (!$data) {
             throw new Exception('找不到對象');
         }
 
+        // 獲取相關的文件組合
         $allCombinations = $this->docModel->getDocCombinsBySGIds([$id]);
+        
+        // 格式化詳細資訊
         $result = $data->formatForDetail();
+        
+        // 添加文件組合資訊
         $result['documentCombinations'][] = $allCombinations[$id] ?? null;
 
         return $result;
@@ -63,57 +104,80 @@ class StockholderGiftService
     /**
      * 取得股東會資訊選單
      *
-     * @return array
+     * @return array 格式化後的選單資料
      */
     public function getSGOptions(): array
     {
+        // 獲取當年的股東會資訊
         $datas = $this->sgModel->getByYear(date("Y"));
 
-        return array_map(function (StockholderGift $data) {
-            return $data->formatforOption();
-        }, $datas);
+        // 將每項資料格式化為選單選項格式
+        return array_map(
+            fn(StockholderGift $data) => $data->formatforOption(),
+            $datas
+        );
     }
 
+    /**
+     * 取得文件選項清單
+     *
+     * @return array 文件選單選項
+     */
     public function getDocumentOptions(): array
     {
         return $this->docSer->getOptions();
     }
 
+    /**
+     * 更新股東會紀念品資訊及相關文件組合
+     *
+     * @param int $id 股東會紀念品ID
+     * @param array $data 要更新的資料
+     * @param array|null $combinations 文件組合資料，若為 null 則不更新文件組合
+     * @return bool 更新是否成功
+     * @throws Exception 更新失敗時拋出異常
+     */
     public function updateStockholderGift(int $id, array $data, ?array $combinations = null): bool
     {
+        // 開始資料庫事務
         $this->sgModel->transStart();
 
         try {
+            // 查詢股東會紀念品資料
             $sgData = $this->sgModel->find($id);
 
             if (!$sgData) {
                 throw new Exception('找不到對象');
             }
 
+            // 更新基本資料
             $sgData->fill($data);
             $sgData->updatedAt = date('Y-m-d H:i:s');
 
+            // 嘗試更新股東會紀念品資料
             if (!$this->sgModel->update($id, $sgData)) {
                 $errors = $this->sgModel->errors();
                 throw new Exception('更新股東會資訊失敗: ' . implode(', ', $errors));
             }
 
-            // 如果提供了文件組合資料，則處理文件組合
+            // 只有當 $combinations 不為 null 時才處理文件組合
             if ($combinations !== null) {
-                // 刪除舊的文件組合
+                // 刪除現有的文件組合
                 $this->docModel->deleteCombinations($id);
 
-                // 如果有新的組合，創建它們
+                // 如果有新的組合資料，則創建新的文件組合
                 if (!empty($combinations) && is_array($combinations)) {
                     $this->docModel->createCombinations($id, $combinations);
                 }
             }
 
+            // 提交事務
             $this->sgModel->transComplete();
             return true;
         } catch (Exception $e) {
+            // 發生異常時回滾事務
             $this->sgModel->transRollback();
-            throw $e;
+            throw $e; // 重新拋出異常，讓上層處理
         }
     }
 

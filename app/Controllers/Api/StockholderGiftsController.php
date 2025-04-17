@@ -24,12 +24,25 @@ class StockholderGiftsController extends BaseApiController
         $this->sgSer = new StockholderGiftService();
     }
 
-    // 列表
+    // 列表-前台
     public function index()
     {
         try {
             $params = $this->request->getGet();
-            $datas = $this->sgSer->getList($params);
+            $datas = $this->sgSer->getList($params, 'frontend');
+
+            return $this->successResponse('', $datas);
+        } catch (\Exception $e) {
+            return $this->errorResponse('取得列表時發生錯誤', $e);
+        }
+    }
+
+    // 列表-後台
+    public function index_backend()
+    {
+        try {
+            $params = $this->request->getGet();
+            $datas = $this->sgSer->getList($params, 'backend');
 
             return $this->successResponse('', $datas);
         } catch (\Exception $e) {
@@ -185,7 +198,7 @@ class StockholderGiftsController extends BaseApiController
     {
         try {
             $rssItems = $this->sgSer->getStockholderInfos();
-			
+
             return $this->successResponse('', $rssItems);
         } catch (Exception $e) {
             return $this->errorResponse('取得股東會資訊 失敗', $e);

@@ -41,7 +41,7 @@ class FeatureAuthFilter implements FilterInterface
             }
 
             // 檢查權限
-            if (!$this->featureModel->hasPermission($user->role, $featureCode)) {
+            if (!$this->featureModel->hasPermission($user->roleId, $featureCode)) {
                 return $this->handleError('無權限訪問此功能', 403);
             }
 

@@ -32,12 +32,12 @@ class StockholderGiftsModel extends Model
         'sg_UpdatedAt'
     ];
 
-    public function getList($params = [])
+    public function getList($params = [], string $context)
     {
         $builder = $this->buildBaseQuery();
 
         // 篩選條件
-        $builder = $this->applyFilters($builder, $params);
+        $builder = $this->applyFilters($builder, $params, $context);
 
         // 排序
         $builder->orderBy('sg_UpdatedAt', 'DESC');
@@ -158,8 +158,13 @@ class StockholderGiftsModel extends Model
      * @param [type] $params
      * @return BaseBuilder
      */
-    private function applyFilters($builder, $params): BaseBuilder
+    private function applyFilters($builder, $params, string $context): BaseBuilder
     {
+        // 前後台
+        if ($context === 'frontend') {
+            $builder->where('sg_GiftStatus !=', StockholderGift::GIFT_STATUS_NONE);
+        }
+
         // 年度
         if (!empty($params['year'])) {
             $startDate = $params['year'] . '-01-01';
@@ -280,7 +285,7 @@ class StockholderGiftsModel extends Model
         if (empty($stockCodes)) {
             return [];
         }
-        
+
         return $this->whereIn('sg_StockCode', $stockCodes)->findAll();
     }
 
@@ -292,7 +297,7 @@ class StockholderGiftsModel extends Model
     public function getActiveStockholderGifts(): array
     {
         $today = date('Y-m-d');
-        
+
         return $this->where('sg_VotingDateStart <=', $today)
             ->where('sg_VotingDateEnd >=', $today)
             ->where('sg_GiftStatus >=', 2)

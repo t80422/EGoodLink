@@ -45,7 +45,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
 
         // 子帳號
         $routes->group('subAccount', static function ($routes) {
-            $routes->get('(:num)', 'SubAccountController::getUserSubAccounts/$1');
+            $routes->get('(:num)', 'SubAccountController::index_backend/$1');
             $routes->get('detail/(:num)', 'SubAccountController::detail_Admin/$1');
             $routes->put('(:num)', 'SubAccountController::edit_admin/$1');
             $routes->post('(:num)', 'SubAccountController::create_backend/$1');
@@ -109,6 +109,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->post('/', 'StockholderGiftsController::create');
             $routes->get('/', 'StockholderGiftsController::getStockholderInfos');
             $routes->put('/', 'StockholderGiftsController::updateInfo');
+            $routes->get('index', 'StockholderGiftsController::index_backend'); // 列表
         });
 
         // 電子投票
@@ -135,7 +136,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
 
         // 子帳號
         $routes->group('subAccount', static function ($routes) {
-            $routes->get('/', 'SubAccountController::index');
+            $routes->get('/', 'SubAccountController::index'); // 列表
             $routes->get('(:num)', 'SubAccountController::detail_Client/$1');
             $routes->post('/', 'SubAccountController::create');
             $routes->post('upload/(:num)', 'SubAccountController::upload/$1');

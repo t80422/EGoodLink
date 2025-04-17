@@ -31,14 +31,20 @@ class QAController extends BaseApiController
     public function index()
     {
         try {
-            $datas = $this->qaModel->getList();
-            $result = [];
-
-            foreach ($datas as $data) {
-                $result[] = $this->formatData($data);
+            // 獲取請求參數
+            $params = $this->request->getVar();
+            $paginatedData = $this->qaModel->getList($params);
+            
+            // 格式化每一條 QA 資料
+            $formattedItems = [];
+            foreach ($paginatedData['items'] as $data) {
+                $formattedItems[] = $this->formatData($data);
             }
+            
+            // 只替換 items 部分，保留原有分頁結構
+            $paginatedData['items'] = $formattedItems;
 
-            return $this->successResponse('', $result);
+            return $this->successResponse('', $paginatedData);
         } catch (Exception $e) {
             return $this->errorResponse('取得列表時發生錯誤', $e);
         }

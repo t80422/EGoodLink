@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Entities\CurrentUserEntity;
 use App\Entities\Feature;
 use App\Models\FeatureModel;
 use App\Models\RoleFeatureModel;
@@ -13,9 +14,9 @@ class AuthService
     /**
      * 當前認證的用戶
      *
-     * @var object|null
+     * @var CurrentUserEntity|null
      */
-    private $currentUser;
+    private ?CurrentUserEntity $currentUser = null;
 
     private $userModel;
     private $jwtSer;
@@ -32,12 +33,23 @@ class AuthService
         $this->roleFeatureModel = new RoleFeatureModel();
     }
 
-    public function setUser(object $user)
+    /**
+     * 設定當前認證的用戶
+     *
+     * @param CurrentUserEntity $user
+     * @return void
+     */
+    public function setUser(CurrentUserEntity $user): void
     {
         $this->currentUser = $user;
     }
 
-    public function getUser(): ?object
+    /**
+     * 取得當前認證的用戶
+     *
+     * @return CurrentUserEntity|null
+     */
+    public function getUser(): ?CurrentUserEntity
     {
         return $this->currentUser;
     }
@@ -105,7 +117,14 @@ class AuthService
         $this->emailSer->sendVerificationEmail($user->email, $verifyData['u_VerifyToken']);
     }
 
-    public function validateToken(string $token): object
+    /**
+     * 驗證 JWT Token 並設置當前用戶
+     *
+     * @param string $token
+     * @return CurrentUserEntity
+     * @throws Exception
+     */
+    public function validateToken(string $token): CurrentUserEntity
     {
         $payload = $this->jwtSer->validateToken($token);
 
@@ -119,14 +138,15 @@ class AuthService
             throw new Exception('用戶尚未驗證');
         }
 
-        $userObj = (object)[
+        // 創建 CurrentUserEntity 實例
+        $currentUser = new CurrentUserEntity([
             'id' => $payload->id,
-            'role' => $payload->role
-        ];
+            'roleId' => $payload->role // JWT payload 中使用 'role' 字段
+        ]);
 
-        $this->setUser($userObj);
+        $this->setUser($currentUser);
 
-        return $userObj;
+        return $currentUser;
     }
 
     public function requestPwdReset(string $email)

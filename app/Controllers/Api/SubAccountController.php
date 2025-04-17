@@ -26,13 +26,14 @@ class SubAccountController extends BaseApiController
                 'name' => $this->request->getVar('name'),
                 'idCardNum' => $this->request->getVar('idCardNum'),
                 'memo' => $this->request->getVar('memo'),
-                'userId' =>$this->authSer->getUser()->id
+                'userId' => $this->authSer->getUser()->getId()
             ];
 
             $this->saSer->createSubAccount($data);
 
             return $this->successResponse('新增成功');
         } catch (\Exception $e) {
+            log_message('error', 'SubAccount create error: ' . $e->getMessage());
             return $this->errorResponse('新增時發生錯誤', $e);
         }
     }
@@ -52,21 +53,40 @@ class SubAccountController extends BaseApiController
 
             return $this->successResponse('新增成功');
         } catch (\Exception $e) {
+            log_message('error', 'SubAccount create_backend error: ' . $e->getMessage());
             return $this->errorResponse('新增時發生錯誤', $e);
         }
     }
 
-    // 列表
+    // 列表-前台
     public function index()
+    {
+        try {
+            $params = $this->request->getGet();
+            $currentUser = $this->authSer->getUser();
+            $userId = $currentUser->id;
+            $roleId = $currentUser->roleId;
+            
+            $result = $this->saSer->getList($userId, $params, false, $roleId);
+            $result['items'] = array_map(function (SubAccount $item) {
+                return $item->formatForList();
+            }, $result['items']);
+
+            return $this->successResponse('', $result);
+        } catch (Exception $e) {
+            return $this->errorResponse('取得列表時發生錯誤', $e);
+        }
+    }
+
+    // 列表-後台
+    public function index_backend($userId = null)
     {
         try {
             $params = [
                 'page' => $this->request->getVar('page'),
-                'keyword' => $this->request->getVar('keyword')
             ];
 
-            $userId = $this->authSer->getUser()->id;
-            $result = $this->saSer->getList($userId, $params);
+            $result = $this->saSer->getList($userId, $params, true);
             $result['items'] = array_map(function (SubAccount $item) {
                 return $item->formatForList();
             }, $result['items']);
@@ -89,7 +109,7 @@ class SubAccountController extends BaseApiController
                 'cdc' => $this->request->getVar('cdc')
             ];
 
-            $userId = $this->authSer->gerUser()->id;
+            $userId = $this->authSer->getUser()->id;
             $this->saSer->updateSubAccount($id, $data, $userId);
 
             return $this->successResponse('修改成功');
@@ -145,25 +165,6 @@ class SubAccountController extends BaseApiController
             return $this->successResponse();
         } catch (Exception $e) {
             return $this->errorResponse('刪除時發生錯誤', $e);
-        }
-    }
-
-    // 查看特定會員的子帳號列表
-    public function getUserSubAccounts($userId = null)
-    {
-        try {
-            $params = [
-                'page' => $this->request->getVar('page'),
-            ];
-
-            $result = $this->saSer->getList($userId, $params, true);
-            $result['items'] = array_map(function (SubAccount $item) {
-                return $item->formatForList();
-            }, $result['items']);
-
-            return $this->successResponse('', $result);
-        } catch (Exception $e) {
-            return $this->errorResponse('取得列表時發生錯誤', $e);
         }
     }
 }

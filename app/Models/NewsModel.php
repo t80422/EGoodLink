@@ -15,9 +15,31 @@ class NewsModel extends Model
         'n_Date'
     ];
 
-    public function getList(){
-        $datas=$this->orderBy('n_Date','DESC')->findAll();
+    public function getList($params = [])
+    {
+        $builder = $this->builder();
 
-        return $datas;
+        // 應用排序
+        $builder->orderBy('n_Date', 'DESC');
+
+        // 計算總筆數
+        $total = $builder->countAllResults(false);
+
+        // 處理分頁
+        $page = empty($params['page']) ? 1 : (int)$params['page'];
+        $limit =  20;
+        $offset = ($page - 1) * $limit;
+
+        // 獲取當前頁的資料
+        $items = $builder->limit($limit, $offset)
+            ->get()
+            ->getResult($this->returnType);
+
+        return [
+            'total' => $total,
+            'page' => $page,
+            'totalPages' => ceil($total / $limit),
+            'items' => $items
+        ];
     }
 }
