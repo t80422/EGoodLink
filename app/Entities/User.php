@@ -20,9 +20,24 @@ class User extends Entity
         'postalCode' => 'u_PostalCode', // 	郵遞區號
         'address' => 'u_Address', // 地址
         'parentId' => 'u_ParentId', // 群組編號
-        'canAutoVote' => 'u_CanAutoVote' // 可否自動投票
+        'canAutoVote' => 'u_CanAutoVote', // 可否自動投票
+        'status' => 'u_status' // 啟用狀態(0:停用 1:啟用)
     ];
 
+    /**
+     * 將使用者實體格式化為列表清單的輸出格式
+     *
+     * @return array {
+     *     @type int    'id'       使用者編號
+     *     @type string 'name'     使用者姓名
+     *     @type string 'email'    使用者 Email
+     *     @type string 'phone'    使用者電話
+     *     @type string|null 'location' 據點名稱
+     *     @type string|null 'role'     角色名稱
+     *     @type string|null 'group'    群組名稱
+     *     @type mixed  'status'   使用者狀態
+     * }
+     */
     public function formatForList(): array
     {
         return [
@@ -32,10 +47,27 @@ class User extends Entity
             'phone' => $this->phone,
             'location' => $this->attributes['locationName'] ?? null,
             'role' => $this->attributes['roleName'] ?? null,
-            'group' => $this->attributes['parentName'] ?? null
+            'group' => $this->attributes['parentName'] ?? null,
+            'status' => $this->status
         ];
     }
 
+    /**
+     * 將使用者實體格式化為詳細頁面所需資料
+     *
+     * @return array {
+     *     @type int    'id'
+     *     @type string 'name'
+     *     @type string 'phone'
+     *     @type int    'locationId'
+     *     @type int    'roleId'
+     *     @type int|null 'groupId'
+     *     @type string 'postalCode'
+     *     @type string 'address'
+     *     @type bool   'canAutoVote'
+     *     @type mixed  'status'
+     * }
+     */
     public function formatForDetail(): array
     {
         return [
@@ -47,10 +79,19 @@ class User extends Entity
             'groupId' => $this->parentId,
             'postalCode' => $this->postalCode,
             'address' => $this->address,
-            'canAutoVote' => $this->canAutoVote
+            'canAutoVote' => $this->canAutoVote,
+            'status' => $this->status
         ];
     }
 
+    /**
+     * 將使用者實體格式化為下拉選項格式
+     *
+     * @return array {
+     *     @type int    'value' 選項值
+     *     @type string 'label' 選項標籤
+     * }
+     */
     public function formatForOption(): array
     {
         return [
@@ -59,6 +100,18 @@ class User extends Entity
         ];
     }
 
+    /**
+     * 將使用者實體格式化為個人檔案頁面所需資料
+     *
+     * @return array {
+     *     @type int    'id'
+     *     @type string 'name'
+     *     @type string 'phone'
+     *     @type string 'postalCode'
+     *     @type string 'address'
+     *     @type int    'locationId'
+     * }
+     */
     public function formatForProfile(): array
     {
         return [

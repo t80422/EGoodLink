@@ -5,6 +5,7 @@ namespace App\Controllers\Api;
 use App\Libraries\OrderService;
 use App\Models\OrderModel;
 use App\Models\SubAccountModel;
+use App\Entities\Order;
 use Config\Services;
 use Exception;
 
@@ -22,32 +23,6 @@ class OrderController extends BaseApiController
         $this->saModel = new SubAccountModel();
         $this->authSer = Services::auth();
         $this->orderSer = new OrderService();
-    }
-
-    // 建立批次委託
-    public function batchCreate()
-    {
-        try {
-            $sgIds = $this->request->getVar('stockIds');
-
-            if (empty($sgIds) || !is_array($sgIds)) {
-                return $this->errorResponse('請選擇對象');
-            }
-
-            $userId = $this->authSer->getUser()->id;
-            $subAccs = $this->saModel->where('sa_u_Id', $userId)->findAll();
-
-            if (empty($subAccs)) {
-                return $this->errorResponse('沒有可用的子帳號');
-            }
-
-            $subAccIds = array_column($subAccs, 'id');
-            $this->ordModel->batchCreate($sgIds, $subAccIds);
-
-            return $this->successResponse();
-        } catch (Exception $e) {
-            return $this->errorResponse('建立批次委託時發生錯誤', $e);
-        }
     }
 
     // 列表
@@ -148,6 +123,25 @@ class OrderController extends BaseApiController
             return $this->successResponse('', $data);
         } catch (Exception $e) {
             return $this->errorResponse('確認委託時發生錯誤', $e);
+        }
+    }
+
+    // 送出委託
+    public function submitOrder()
+    {
+        try {
+            // 解析 JSON 請求並排除重複後批次新增
+            $combos = $this->request->getJSON(true);
+
+            if (empty($combos) || !is_array($combos)) {
+                return $this->errorResponse('提交資料不完整');
+            }
+
+            $this->ordModel->insertBatchUnique($combos);
+
+            return $this->successResponse('送出委託成功');
+        } catch (Exception $e) {
+            return $this->errorResponse('送出委託時發生錯誤', $e);
         }
     }
 }

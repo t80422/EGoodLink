@@ -6,6 +6,7 @@ use App\Libraries\EVoteService;
 use App\Libraries\UploadService;
 use Exception;
 
+// E股投
 class EVoteController extends BaseApiController
 {
     private $evoteSer;

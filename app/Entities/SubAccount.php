@@ -16,7 +16,8 @@ class SubAccount extends Entity
         'drivingLicense' => 'sa_DrivingLicense', // 駕照
         'hrt' => 'sa_HRT', // 戶籍謄本
         'hc' => 'sa_HC', // 戶口名簿
-        'userId' => 'sa_u_Id' // 會員編號
+        'userId' => 'sa_u_Id', // 會員編號
+        'powerOfAttorney' => 'sa_power_of_attorney' // 委託書
     ];
 
     public function formatForList(): array
@@ -33,6 +34,7 @@ class SubAccount extends Entity
             'hic' => (bool)$this->hic,
             'hrt' => (bool)$this->hrt,
             'hc' => (bool)$this->hc,
+            'powerOfAttorney' => (bool)$this->powerOfAttorney,
             'owner' => $this->attributes['ownerName'] ?? null
         ];
     }
@@ -57,7 +59,7 @@ class SubAccount extends Entity
         $result['hic'] = (bool) $this->hic;
         $result['hrt'] = (bool) $this->hrt;
         $result['hc'] = (bool) $this->hc;
-
+        $result['powerOfAttorney'] = (bool) $this->powerOfAttorney;
         return $result;
     }
 

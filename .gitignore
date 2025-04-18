@@ -2,8 +2,9 @@
 *.log
 debugbar/
 
-# 忽略 VS Code 設定資料夾
+# 忽略設定資料夾
 .vscode/
+.cursor
 
 # 忽略 node_modules 資料夾
 node_modules/
@@ -18,6 +19,4 @@ public/
 .output/
 
 uploads/
-
-# CodeIgniter 相關
-/writable/
+.cursorignore

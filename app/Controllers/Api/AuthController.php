@@ -30,6 +30,10 @@ class AuthController extends BaseApiController
 
             $result = $this->authSer->login($account, $password);
 
+            if($result['user']['status'] == 0) {
+                return $this->errorResponse('帳號已停用');
+            }
+
             return $this->successResponse('', $result);
         } catch (\Exception $e) {
             return $this->errorResponse('登入時發生錯誤', $e);
@@ -53,6 +57,10 @@ class AuthController extends BaseApiController
                 return $this->errorResponse('無權限訪問');
             }
 
+            if($result['user']['status'] == 0) {
+                return $this->errorResponse('帳號已停用');
+            }
+
             return $this->successResponse('', $result);
         } catch (\Exception $e) {
             return $this->errorResponse('登入時發生錯誤', $e);
@@ -74,6 +82,10 @@ class AuthController extends BaseApiController
 
             if(!$result['user']['canAutoVote']) {
                 return $this->errorResponse('無權限訪問');
+            }
+
+            if($result['user']['status'] == 0) {
+                return $this->errorResponse('帳號已停用');
             }
 
             return $this->successResponse('', $result);

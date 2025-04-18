@@ -54,6 +54,16 @@ class AuthService
         return $this->currentUser;
     }
 
+    /**
+     * 使用者登入：驗證帳號與密碼後，生成並回傳 JWT Token 與使用者資訊
+     *
+     * @param string $account 使用者帳號（Email）
+     * @param string $password 使用者密碼
+     * @return array {
+     *     @type string 'token' JWT 存取令牌
+     *     @type array  'user'  使用者資訊陣列
+     * }
+     */
     public function login(string $account, string $password): array
     {
         $user = $this->userModel->getByAccount($account);
@@ -79,11 +89,19 @@ class AuthService
                 'name' => $user->name,
                 'roleId' => $user->roleId,
                 'email' => $user->email,
-                'canAutoVote' => $user->canAutoVote
+                'canAutoVote' => $user->canAutoVote,
+                'status' => $user->status
             ]
         ];
     }
 
+    /**
+     * 驗證使用者電子郵件
+     *
+     * @param string $token 驗證用 Token
+     * @return void
+     * @throws Exception 驗證失敗時拋出例外
+     */
     public function verifyEmail(string $token)
     {
         // 取得並驗證用戶資料
@@ -101,6 +119,13 @@ class AuthService
         $this->userModel->markEmailAsVerified($user->id);
     }
 
+    /**
+     * 重新發送電子郵件驗證
+     *
+     * @param string $email 使用者電子郵件
+     * @return void
+     * @throws Exception 找不到使用者或發送失敗時拋出例外
+     */
     public function resendVerification(string $email)
     {
         $user = $this->userModel->getByAccountWithoutVerify($email);
@@ -149,6 +174,13 @@ class AuthService
         return $currentUser;
     }
 
+    /**
+     * 請求密碼重置：生成重置 Token 並發送重置信件
+     *
+     * @param string $email 使用者電子郵件
+     * @return void
+     * @throws Exception 找不到帳號或尚未驗證時拋出例外
+     */
     public function requestPwdReset(string $email)
     {
         $user = $this->userModel->getByAccount($email);
@@ -170,6 +202,13 @@ class AuthService
         $this->emailSer->sendResetPwdEmail($user->email, $user->verifyToken);
     }
 
+    /**
+     * 驗證重置密碼 Token 是否有效
+     *
+     * @param string $token 重置密碼 Token
+     * @return void
+     * @throws Exception 無效或過期時拋出例外
+     */
     public function verifyResetToken(string $token)
     {
         $user = $this->userModel->validateResetToken($token);
@@ -179,6 +218,13 @@ class AuthService
         }
     }
 
+    /**
+     * 重置使用者密碼
+     *
+     * @param string $token 重置密碼 Token
+     * @param string $newPwd 新密碼
+     * @return void
+     */
     public function resetPassword(string $token, string $newPwd)
     {
         $user = $this->userModel->validateResetToken($token);

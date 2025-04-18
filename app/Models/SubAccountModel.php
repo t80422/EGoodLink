@@ -19,7 +19,8 @@ class SubAccountModel extends Model
         'sa_HRT',
         'sa_HC',
         'sa_u_Id',
-        'sa_IdCardNum'
+        'sa_IdCardNum',
+        'sa_power_of_attorney'
     ];
 
     protected $validationRules = [

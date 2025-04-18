@@ -33,12 +33,12 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
 
         // 會員管理
         $routes->group('users', static function ($routes) {
-            $routes->get('/', 'UserController::index');
+            $routes->get('/', 'UserController::index'); // 列表
             $routes->get('options', 'UserController::getOptions');
-            $routes->get('(:num)', 'UserController::detail/$1');
+            $routes->get('(:num)', 'UserController::detail/$1'); // 詳細
             $routes->get('groupOptions', 'UserController::getGroupAccountOptions');
-            $routes->post('/', 'UserController::create');
-            $routes->put('(:num)', 'UserController::edit/$1');
+            $routes->post('/', 'UserController::create'); // 新增
+            $routes->put('(:num)', 'UserController::edit/$1'); // 修改
             $routes->delete('(:num)', 'UserController::delete/$1');
             $routes->post('reset-password', 'AuthController::resetPassword_backend'); // 重設密碼
         });
@@ -150,7 +150,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('detail', 'OrderController::detail');
             $routes->get('conditions', 'OrderController::getConditions');
             $routes->get('confirm', 'OrderController::confirmOrder'); // 確認委託
-            $routes->post('batch', 'OrderController::batchCreate');
+            $routes->post('submit', 'OrderController::submitOrder'); // 送出委託
             $routes->post('upload/(:num)', 'OrderController::uploadVoteImg/$1');
             $routes->put('(:num)', 'OrderController::edit/$1');
             $routes->delete('(:num)', 'OrderController::delete/$1');
@@ -161,7 +161,6 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('/', 'ShipmentController::getMyShipmentList');
             $routes->get('(:num)', 'ShipmentController::detail/$1');
         });
-
     });
 
     // E股投路由

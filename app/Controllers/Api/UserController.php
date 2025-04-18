@@ -68,31 +68,24 @@ class UserController extends BaseApiController
     public function create()
     {
         try {
-            $data = new User([
-                'email' => $this->request->getVar('email'),
-                'password' => $this->request->getVar('password'),
-                'name' => $this->request->getVar('name'),
-                'locationId' => $this->request->getVar('locationId'),
-                'phone' => $this->request->getVar('phone'),
-                'postalCode' => $this->request->getVar('postalCode'),
-                'address' => $this->request->getVar('address'),
-                'parentId' => $this->request->getVar('groupId'),
-                'roleId' => $this->request->getVar('roleId')
-            ]);
+            // 解析 JSON 請求並填充 User Entity
+            $jsonData = $this->request->getJSON(true);
+            $data = new User($jsonData);
 
             // 處理 canAutoVote 欄位
-            $canAutoVote = $this->request->getVar('canAutoVote');
+            $data->canAutoVote = $this->handleCanAutoVoteField($jsonData['canAutoVote'] ?? null, null);
 
-            if ($canAutoVote) {
-                $data->canAutoVote = $this->handleCanAutoVoteField($canAutoVote, null);
+            // 新建時預設角色
+            if (empty($data->roleId)) {
+                $data->roleId = UserModel::ROLE_NOMAL;
             }
-
-            $roleId = $data->roleId;
-            $data->roleId = $roleId ?? UserModel::ROLE_NOMAL;
 
             $userId = $this->userModel->insert($data);
 
             if (!$userId) {
+                // 記錄資料庫錯誤訊息
+                $dbError = $this->userModel->db->error();
+                log_message('error', '建立帳號失敗: ' . ($dbError['message'] ?? '未知錯誤'));
                 return $this->errorResponse('建立帳號失敗');
             }
 
@@ -119,21 +112,16 @@ class UserController extends BaseApiController
                 return $this->errorResponse('找不到使用者');
             }
 
-            $user->name = $this->request->getVar('name');
-            $user->roleId = $this->request->getVar('roleId');
-            $user->locationId = $this->request->getVar('locationId');
-            $user->phone = $this->request->getVar('phone');
-            $user->postalCode = $this->request->getVar('postalCode');
-            $user->address = $this->request->getVar('address');
-            $user->parentId = $this->request->getVar('groupId');
-
+            // 解析 JSON 請求並更新 User Entity
+            $jsonData = $this->request->getJSON(true);
+            $user->fill($jsonData);
+            
             // 處理 canAutoVote 欄位
-            $user->canAutoVote = $this->handleCanAutoVoteField(
-                $this->request->getVar('canAutoVote'),
-                $user->canAutoVote
-            );
+            $user->canAutoVote = $this->handleCanAutoVoteField($jsonData['canAutoVote'] ?? null, $user->canAutoVote);
 
-            $this->userModel->update($id, $user);
+            if (!$this->userModel->update($id, $user)) {
+                return $this->errorResponse('更新使用者時發生錯誤');
+            }
 
             return $this->successResponse();
         } catch (\Exception $e) {

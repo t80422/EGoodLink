@@ -55,4 +55,16 @@ class FeatureModel extends Model
     public function getByFeatureIds(array $ids):array{
         return $this->builder()-> whereIn('f_Id',$ids)->get()->getResult();
     }
+
+    /**
+     * 檢查功能代碼是否在 features 資料表註冊
+     *
+     * @param string $featureCode 功能代碼
+     * @return bool 已註冊回傳 true，否則 false
+     */
+    public function featureExists(string $featureCode): bool
+    {
+        return $this->where('f_Code', $featureCode)
+                    ->countAllResults() > 0;
+    }
 }

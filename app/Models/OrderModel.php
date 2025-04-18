@@ -16,12 +16,9 @@ class OrderModel extends Model
         'o_sg_Id',
         'o_sa_Id',
         'o_Status',
-        'o_AccountNum',
         'o_Memo',
         'o_s_Id',
-        'o_Date',
-        'o_VoteImg',
-        'o_VoteImgUploadTime'
+        'o_Date'
     ];
 
     public const STATUS = [
@@ -30,62 +27,6 @@ class OrderModel extends Model
         2 => '待出貨',
         3 => '出貨'
     ];
-
-    /**
-     * 批次新增
-     *
-     * @param array $sgIds 股東會資訊編號們
-     * @param array $saIds 子帳號編號們
-     * @return boolean
-     */
-    public function batchCreate(array $sgIds, array $saIds)
-    {
-        $this->db->transStart();
-
-        try {
-            // 找出已存在的訂單組合
-            $exitOrders = $this->builder()
-                ->whereIn('o_sg_Id', $sgIds)
-                ->whereIn('o_sa_Id', $saIds)
-                ->select('o_sg_Id, o_sa_Id')
-                ->get()
-                ->getResultArray();
-
-            // 建立已存在組合的查找表,用於快速查詢
-            $exitCombine = [];
-
-            foreach ($exitOrders as $order) {
-                $key = $order['o_sg_Id'] . '-' . $order['o_sa_Id'];
-                $exitCombine[$key] = true;
-            }
-
-            // 取得需要新增的訂單資訊
-            $batchData = [];
-
-            foreach ($sgIds as $sgId) {
-                foreach ($saIds as $saId) {
-                    $key = $sgId . '-' . $saId;
-
-                    if (!isset($exitCombine[$key])) {
-                        $batchData[] = [
-                            'o_sg_Id' => $sgId,
-                            'o_sa_Id' => $saId,
-                            'o_Status' => Order::STATUS_INCOMPLETE
-                        ];
-                    }
-                }
-            }
-
-            if (!empty($batchData)) {
-                $this->insertBatch($batchData);
-            }
-
-            $this->db->transCommit();
-        } catch (Exception $e) {
-            $this->db->transRollback();
-            throw new Exception($e);
-        }
-    }
 
     /**
      * 取得列表
@@ -105,18 +46,15 @@ class OrderModel extends Model
                 sg.sg_MeetingType,
                 sa.sa_Name,
                 o.o_Status,
-                o.o_AccountNum,
                 o.o_Memo,
-                s.s_Number,
-                o.o_VoteImg,
-                o.o_VoteImgUploadTime
+                s.s_Number
             ')
             ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->join('shipments s', 's.s_Id = o.o_s_Id', 'left')
             ->join('users u', 'u.u_Id = sa.sa_u_Id')
             ->where('u.u_Id', $params['userId']);
-        
+
         // 年分
         if (!empty($params['year'])) {
             $startDate = $params['year'] . '-01-01';
@@ -184,7 +122,6 @@ class OrderModel extends Model
         }
 
         $sgIds = array_unique(array_column($orders, 'o_sg_Id'));
-        log_message('debug', print_r($sgIds, true));
 
         // 取得文件組合
         $docBuilder = $this->db->table('document_combinations')
@@ -228,14 +165,9 @@ class OrderModel extends Model
                 'meetingType' => StockholderGift::CODE_TABLES['meetingType'][$order['sg_MeetingType']] ?? "",
                 'name' => $order['sa_Name'],
                 'status' => self::STATUS[$order['o_Status']],
-                'accountNum' => $order['o_AccountNum'],
                 'memo' => $order['o_Memo'],
                 'shipmentNumber' => $order['s_Number'],
-                'docCombine' => isset($docMap[$sgId])
-                    ? array_values($docMap[$sgId])
-                    : [],
-                'hasVoteImg' => !empty($order['o_VoteImg']),
-                'voteImgUploadTime' => $order['o_VoteImgUploadTime']
+                'docCombine' => isset($docMap[$sgId]) ? array_values($docMap[$sgId]) : []
             ];
             $processOrders[] = $orderData;
         }
@@ -417,5 +349,60 @@ class OrderModel extends Model
             'totalPages' => ceil($total / $limit),  // 總頁數
             'items' => $formattedItems   // 本頁的紀念品清單
         ];
+    }
+
+    /**
+     * 批次新增且排除重複委託
+     *
+     * @param array $combos 包含 'sgId' 與 'saId' 的資料陣列
+     * @param int   $status 訂單狀態
+     * @return bool 是否成功
+     */
+    public function insertBatchUnique(array $combos)
+    {
+        // 取出所有傳入的 sgId 與 saId
+        $sgIds = array_column($combos, 'sgId');
+        $saIds = array_column($combos, 'saId');
+
+        // 查詢已存在的訂單組合
+        $existingRows = $this->builder()
+            ->whereIn('o_sg_Id', $sgIds)
+            ->whereIn('o_sa_Id', $saIds)
+            ->select('o_sg_Id, o_sa_Id')
+            ->get()
+            ->getResultArray();
+
+        // 建立存在組合的索引
+        $existing = [];
+
+        foreach ($existingRows as $row) {
+            $existing[$row['o_sg_Id'] . '-' . $row['o_sa_Id']] = true;
+        }
+
+        // 準備批次資料
+        $batchData = [];
+
+        foreach ($combos as $item) {
+            $sgId = $item['sgId'] ?? null;
+            $saId = $item['saId'] ?? null;
+
+            if (!$sgId || !$saId) {
+                continue;
+            }
+
+            $key = $sgId . '-' . $saId;
+
+            if (isset($existing[$key])) {
+                continue;
+            }
+            $batchData[] = [
+                'o_sg_Id'  => $sgId,
+                'o_sa_Id'  => $saId
+            ];
+        }
+
+        if (!empty($batchData)) {
+            $this->insertBatch($batchData);
+        }
     }
 }

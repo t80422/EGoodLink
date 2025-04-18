@@ -28,7 +28,8 @@ class UserModel extends Model
         'u_PostalCode',
         'u_Address',
         'u_ParentId',
-        'u_CanAutoVote'
+        'u_CanAutoVote',
+        'u_status'
     ];
 
     // 新增前動作
@@ -134,17 +135,33 @@ class UserModel extends Model
             ->first();
     }
 
+    /**
+     * 取得使用者列表 (分頁顯示)
+     *
+     * @param array $params 過濾與分頁參數
+     *     - 'page': 當前頁碼 (預設 1)
+     *     - 'roleId': 過濾角色 ID
+     *     - 'locationId': 過濾據點 ID
+     *     - 'groupId': 過濾群組帳號 ID
+     *     - 'keyword': 關鍵字搜尋 (名稱或電話)
+     * @return array {
+     *     @type int 'page' 當前頁碼
+     *     @type int 'totalPages' 總頁數
+     *     @type int 'total' 總筆數
+     *     @type array 'items' 使用者資料陣列
+     * }
+     */
     public function getList(array $params = []): array
     {
         $builder = $this->createBaseBuilder();
-        $this->applyFilters($builder, $params);
-        $builder->orderBy('u_Name', 'ASC');
 
+        $this->applyFilters($builder, $params);
+
+        $builder->orderBy('u_Name', 'ASC');
         $total = $builder->countAllResults(false);
         $page = !empty($params['page']) ?  $params['page'] : 1;
         $limit = 20;
         $offset = ($page - 1) * $limit;
-
         $users = $builder->limit($limit, $offset)->get()->getResult($this->returnType);
 
         return [
@@ -180,6 +197,7 @@ class UserModel extends Model
     public function getDetail($userId): ?User
     {
         $builder = $this->createBaseBuilder();
+        
         return $builder->where('u.u_Id', $userId)
             ->get()
             ->getFirstRow($this->returnType);

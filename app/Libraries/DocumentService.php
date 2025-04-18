@@ -17,7 +17,7 @@ class DocumentService
         8 => 'hic',           // 健保卡
         9 => 'hrt',           // 戶籍謄本
         10 => 'hc',            // 戶口名簿
-        13 => ''
+        13 => '委託書'
     ];
 
     public function __construct()
@@ -70,7 +70,7 @@ class DocumentService
                 // 檢查該文件是否已完成
                 $field = self::DOCUMENT_FIELD_MAPPING[$docId] ?? null;
                 $has   = $field && isset($subArr[$field]) && $subArr[$field] === '1';
-                
+
                 // 取文件名稱
                 $docName = $comb['documents'][$index] ?? "未知文件({$docId})";
                 $statuses[] = ['docName' => $docName, 'has' => $has];

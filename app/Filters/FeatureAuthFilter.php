@@ -34,9 +34,14 @@ class FeatureAuthFilter implements FilterInterface
             $uri = $request->getUri();
             $path = $uri->getPath();
             $featureCode = $this->getFeatureCodeFromPath($path);
-
+            
             if (!$featureCode) {
                 // 如果找不到對應的功能代碼,允許訪問
+                return $request;
+            }
+
+            // 若此功能未在 features 資料表中註冊，代表不需管制，直接放行
+            if (!$this->featureModel->featureExists($featureCode)) {
                 return $request;
             }
 
@@ -44,8 +49,6 @@ class FeatureAuthFilter implements FilterInterface
             if (!$this->featureModel->hasPermission($user->roleId, $featureCode)) {
                 return $this->handleError('無權限訪問此功能', 403);
             }
-
-            return $request;
         } catch (Exception $e) {
             log_message('error', '{message}', ['message' => $e->getMessage()]);
             return $this->handleError('權限驗證過程發生錯誤', 500);
