@@ -16,7 +16,8 @@ class DocumentService
         7 => 'drivingLicense', // 駕照
         8 => 'hic',           // 健保卡
         9 => 'hrt',           // 戶籍謄本
-        10 => 'hc'            // 戶口名簿
+        10 => 'hc',            // 戶口名簿
+        13 => ''
     ];
 
     public function __construct()
@@ -25,56 +26,11 @@ class DocumentService
         $this->saModel = new SubAccountModel();
     }
 
-    public function checkDocCompletion(int $saId, int $sgId): bool
-    {
-        // 取得子帳號資訊
-        $subAcc = $this->saModel->find($saId);
-
-        if (!$subAcc) {
-            return false;
-        }
-
-        // 取得文件組合要求
-        $combinations = $this->docModel->getDocCombinsBySGIds([$sgId]);
-
-        if (empty($combinations[$sgId])) {
-            return false;
-        }
-
-
-        // 檢查每個可能的文件組合
-        foreach ($combinations[$sgId] as $combination) {
-            if ($this->isDocCombinationComplete($subAcc->toArray(), $combination['documentIds'])) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public function isDocCombinationComplete(array $subAcc, array $requredDocIds): bool
-    {
-        $requiredDocs = array_flip($requredDocIds);
-
-        // 檢查每個需要的文件
-        foreach ($requiredDocs as $docId => $value) {
-            // 檢查這個文件ID是否有對應的欄位映射
-            if (!isset(self::DOCUMENT_FIELD_MAPPING[$docId])) {
-                continue; // 如果找不到對應的欄位，跳過這個文件
-            }
-
-            // 取得對應的欄位名稱
-            $fieldName = self::DOCUMENT_FIELD_MAPPING[$docId];
-
-            // 檢查子帳號是否有這個文件
-            if ($subAcc[$fieldName] === '1') {
-                unset($requiredDocs[$docId]); // 如果有這個文件，從需求清單中移除
-            }
-        }
-
-        return empty($requiredDocs);
-    }
-
+    /**
+     * 取得所有文件選項列表，供前端下拉或表單選擇。
+     *
+     * @return array 每筆 Document 轉換後的選項陣列，包含 value 與 label
+     */
     public function getOptions(): array
     {
         $datas = $this->docModel->findAll();
@@ -82,5 +38,46 @@ class DocumentService
         return array_map(function (Document $data) {
             return $data->formatForOption();
         }, $datas);
+    }
+
+    /**
+     * 取得子帳號在各文件組合中的完成狀態。
+     *
+     * @param int $saId 子帳號 ID
+     * @param int $sgId 股東會 ID
+     * @return array 回傳所有組合的文件狀態，每組含 docName 與 has
+     */
+    public function getDocCombinationStatuses(int $saId, int $sgId): array
+    {
+        // 取得子帳號資料
+        $subAcc = $this->saModel->find($saId);
+
+        if (!$subAcc) {
+            return [];
+        }
+
+        $subArr   = $subAcc->toArray();
+
+        // 取得該股東會的所有文件組合
+        $combins  = $this->docModel->getDocCombinsBySGIds([$sgId])[$sgId] ?? [];
+
+        $results = [];
+
+        foreach ($combins as $comb) {
+            $statuses = [];
+
+            foreach ($comb['documentIds'] as $index => $docId) {
+                // 檢查該文件是否已完成
+                $field = self::DOCUMENT_FIELD_MAPPING[$docId] ?? null;
+                $has   = $field && isset($subArr[$field]) && $subArr[$field] === '1';
+                
+                // 取文件名稱
+                $docName = $comb['documents'][$index] ?? "未知文件({$docId})";
+                $statuses[] = ['docName' => $docName, 'has' => $has];
+            }
+
+            $results[] = $statuses;
+        }
+        return $results;
     }
 }

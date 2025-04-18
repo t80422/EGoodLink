@@ -58,7 +58,7 @@ class SubAccountService
             throw new Exception('找不到指定資料');
         }
 
-        if ($userId  && $subAccount->userId !== $userId) {
+        if ($userId && (int)$subAccount->userId !== $userId) {
             throw new Exception('無權限編輯此子帳號');
         }
 
@@ -123,7 +123,7 @@ class SubAccountService
             throw new Exception('找不到指定資料');
         }
 
-        if ($userId && $subAccount->userId !== $userId) {
+        if ($userId && (int)$subAccount->userId !== $userId) {
             throw new Exception('無權限查看此子帳號');
         }
 

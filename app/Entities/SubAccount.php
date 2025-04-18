@@ -45,8 +45,7 @@ class SubAccount extends Entity
             'id' => $this->id,
             'idCardNum' => $maskedIdCardNum,
             'name' => $this->name,
-            'memo' => $this->memo ?? '',
-            'voucherType' => $this->voucherType
+            'memo' => $this->memo ?? ''
         ];
     }
 

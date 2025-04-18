@@ -137,7 +137,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         // 子帳號
         $routes->group('subAccount', static function ($routes) {
             $routes->get('/', 'SubAccountController::index'); // 列表
-            $routes->get('(:num)', 'SubAccountController::detail_Client/$1');
+            $routes->get('(:num)', 'SubAccountController::detail_Client/$1'); // 詳細
             $routes->post('/', 'SubAccountController::create');
             $routes->post('upload/(:num)', 'SubAccountController::upload/$1');
             $routes->put('(:num)', 'SubAccountController::edit/$1');
@@ -149,6 +149,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('/', 'OrderController::index');
             $routes->get('detail', 'OrderController::detail');
             $routes->get('conditions', 'OrderController::getConditions');
+            $routes->get('confirm', 'OrderController::confirmOrder'); // 確認委託
             $routes->post('batch', 'OrderController::batchCreate');
             $routes->post('upload/(:num)', 'OrderController::uploadVoteImg/$1');
             $routes->put('(:num)', 'OrderController::edit/$1');

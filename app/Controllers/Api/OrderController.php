@@ -131,4 +131,23 @@ class OrderController extends BaseApiController
             return $this->errorResponse('取得更多條件錯誤', $e);
         }
     }
+
+    // 確認委託
+    public function confirmOrder()
+    {
+        try {
+            $ids = $this->request->getVar('stockholderGiftIds');
+
+            if (empty($ids) || !is_array($ids)) {
+                return $this->errorResponse('請提供股東會 ID 陣列');
+            }
+
+            $userId = $this->authSer->getUser()->id;
+            $data   = $this->orderSer->checkStockholderStatus($ids, $userId);
+            
+            return $this->successResponse('', $data);
+        } catch (Exception $e) {
+            return $this->errorResponse('確認委託時發生錯誤', $e);
+        }
+    }
 }

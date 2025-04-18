@@ -74,7 +74,6 @@ class SubAccountModel extends Model
             ->get()
             ->getResult($this->returnType);
 
-        log_message('debug', 'items: ' . json_encode($items));
         return [
             'total' => $total,
             'page' => $page,
