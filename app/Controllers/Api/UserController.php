@@ -280,6 +280,25 @@ class UserController extends BaseApiController
         }
     }
 
+    // 驗證帳號
+    public function verifyAccount($id = null)
+    {
+        try {
+            $user = $this->userModel->find($id);
+
+            if(!$user){
+                return $this->errorResponse('找不到指定使用者');
+            }
+
+            $user->verified = 1;
+            $this->userModel->update($id, $user);
+
+            return $this->successResponse('');
+        } catch (Exception $e) {
+            return $this->errorResponse('驗證帳號時發生錯誤', $e);
+        }
+    }
+
     /**
      * 處理 canAutoVote 欄位的權限判斷
      * 

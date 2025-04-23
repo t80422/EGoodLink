@@ -80,7 +80,8 @@ class User extends Entity
             'postalCode' => $this->postalCode,
             'address' => $this->address,
             'canAutoVote' => $this->canAutoVote,
-            'status' => $this->status
+            'status' => $this->status,
+            'verified' => $this->verified
         ];
     }
 

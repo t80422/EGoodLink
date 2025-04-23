@@ -26,6 +26,14 @@ class PurchaseService
         $this->productSer = new ProductService();
     }
 
+    /**
+     * 創建採購單：驗證產品、建立採購主檔與明細，並更新庫存
+     *
+     * @param array $requestData 採購主檔與明細資料，需包含 'details' 陣列
+     * @return void
+     * @throws ValidationException 驗證失敗時拋出
+     * @throws Exception 執行過程錯誤時拋出
+     */
     public function createPurchase(array $requestData)
     {
         $this->purchaseModel->db->transStart();
@@ -67,6 +75,15 @@ class PurchaseService
         }
     }
 
+    /**
+     * 更新採購單：檢查是否存在，更新主檔、重建明細並處理庫存差異
+     *
+     * @param int   $id          採購單 ID
+     * @param array $requestData 採購更新資料，需包含 'details' 陣列
+     * @return void
+     * @throws ValidationException 驗證失敗時拋出
+     * @throws Exception 執行過程錯誤時拋出
+     */
     public function updatePurchase(int $id, array $requestData)
     {
         $this->purchaseModel->db->transStart();
@@ -113,6 +130,13 @@ class PurchaseService
         }
     }
 
+    /**
+     * 準備採購明細實體陣列
+     *
+     * @param int   $purchaseId 採購單ID
+     * @param array $details    明細資料陣列，每項須包含 'productId' 及 'qty'
+     * @return \App\Entities\PurchaseDetail[] 返回 PurchaseDetail 實體陣列
+     */
     private function preparePurchaseDetails(int $purchaseId, array $details): array
     {
         return array_map(function ($detail) use ($purchaseId) {

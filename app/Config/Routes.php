@@ -41,6 +41,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->put('(:num)', 'UserController::edit/$1'); // 修改
             $routes->delete('(:num)', 'UserController::delete/$1');
             $routes->post('reset-password', 'AuthController::resetPassword_backend'); // 重設密碼
+            $routes->post('verify-account/(:num)', 'UserController::verifyAccount/$1'); // 驗證帳號
         });
 
         // 子帳號
@@ -70,10 +71,10 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         // 進貨作業
         $routes->group('purchase', static function ($routes) {
             $routes->get('/', 'PurchaseController::index');
-            $routes->get('(:num)', 'PurchaseController::detail/$1');
-            $routes->post('/', 'PurchaseController::create');
-            $routes->put('(:num)', 'PurchaseController::edit/$1');
-            $routes->delete('(:num)', 'PurchaseController::delete/$1');
+            $routes->get('(:num)', 'PurchaseController::detail/$1'); // 詳細
+            $routes->post('/', 'PurchaseController::create'); // 新增
+            $routes->put('(:num)', 'PurchaseController::edit/$1'); // 修改
+            $routes->delete('(:num)', 'PurchaseController::delete/$1'); // 刪除
         });
 
         // 倉庫管理

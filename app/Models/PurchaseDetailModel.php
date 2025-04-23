@@ -87,7 +87,10 @@ class PurchaseDetailModel extends Model
 
             $details[$puId][] = [
                 'stockId' => $row['sg_Id'],
+                'stockCode' => $row['sg_StockCode'],
+                'stockName' => $row['sg_StockName'],
                 'productId' => $row['p_Id'],
+                'productName' => $row['p_Name'],
                 'qty' => $row['pd_Qty']
             ];
         }

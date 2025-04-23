@@ -250,6 +250,21 @@ class OrderModel extends Model
             ->update();
     }
 
+    /**
+     * 取得指定條件下可出貨的使用者清單 (分頁)
+     *
+     * @param array $params 過濾與分頁參數
+     *     - 'keyword': 關鍵字搜尋 (使用者姓名、股東會代碼或名稱)
+     *     - 'startDate': 過濾開始日期 (YYYY-MM-DD)
+     *     - 'endDate': 過濾結束日期 (YYYY-MM-DD)
+     *     - 'page': 當前頁碼
+     * @return array {
+     *     @type int       'total'       總筆數
+     *     @type int       'page'        當前頁碼
+     *     @type int       'totalPages'  總頁數
+     *     @type object[]  'items'       使用者實體陣列
+     * }
+     */
     public function getShippableUsers(array $params = []): array
     {
         // 構建基礎查詢
