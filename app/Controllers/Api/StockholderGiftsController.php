@@ -7,6 +7,7 @@ use App\Libraries\StockholderGiftService;
 use App\Models\DocumentModel;
 use App\Models\StockholderGiftsModel;
 use Exception;
+use App\Libraries\VoteExportService;
 
 /**
  * 股東會資訊
@@ -16,12 +17,15 @@ class StockholderGiftsController extends BaseApiController
     protected $sgModel;
     protected $docModel;
     private $sgSer;
+    /** @var VoteExportService */
+    private $voteExportService;
 
     public function __construct()
     {
         $this->sgModel = new StockholderGiftsModel();
         $this->docModel = new DocumentModel();
         $this->sgSer = new StockholderGiftService();
+        $this->voteExportService = new VoteExportService();
     }
 
     // 列表-前台
@@ -215,6 +219,20 @@ class StockholderGiftsController extends BaseApiController
             return $this->successResponse();
         } catch (Exception $e) {
             return $this->errorResponse('更新股東會資訊 錯誤', $e);
+        }
+    }
+
+    /**
+     * 匯出投票電投單為 Word 檔案
+     *
+     * @param int $sgId 股東會 ID
+     */
+    public function exportVotes($sgId)
+    {
+        try {
+            return $this->voteExportService->exportVotesToWord((int) $sgId);
+        } catch (\Exception $e) {
+            return $this->errorResponse('匯出投票電投單失敗', $e);
         }
     }
 }

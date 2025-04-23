@@ -6,18 +6,22 @@ use App\Models\UserModel;
 use App\Models\SubAccountModel;
 use App\Models\StockholderGiftsModel;
 use Exception;
+use App\Libraries\VoteStorageService;
 
 class EVoteService
 {
     protected $userModel;
     protected $subAccountModel;
     protected $sgModel;
+    /** @var VoteStorageService */
+    protected $voteStorage;
 
     public function __construct()
     {
         $this->userModel = new UserModel();
         $this->subAccountModel = new SubAccountModel();
         $this->sgModel = new StockholderGiftsModel();
+        $this->voteStorage = new VoteStorageService();
     }
 
     /**
@@ -189,12 +193,9 @@ class EVoteService
             $stocks = [];
             
             foreach ($stockholderGifts as $gift) {
-                // 組合檔案名稱
-                $fileName = $gift->sg_MeetingDate . '_' . $gift->sg_StockCode . '_' . $idCardNum . '.jpg';
-                $filePath = WRITEPATH . 'uploads/votes/' . $fileName;
-                
-                // 檢查檔案是否存在，不存在代表未投票
-                if (!file_exists($filePath)) {
+                // 組合檔案名稱並檢查是否存在
+                $fileName = $this->voteStorage->generateFileName($gift->sg_MeetingDate, $gift->sg_StockCode, $idCardNum);
+                if (!$this->voteStorage->fileExists($fileName)) {
                     $stocks[] = [
                         'stockCode' => $gift->sg_StockCode,
                         'meetingDate' => $gift->sg_MeetingDate

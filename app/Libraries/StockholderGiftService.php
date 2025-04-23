@@ -7,6 +7,7 @@ use App\Models\DocumentModel;
 use App\Models\StockholderGiftsModel;
 use Config\Services;
 use Exception;
+use App\Models\OrderModel;
 
 class StockholderGiftService
 {
@@ -15,28 +16,22 @@ class StockholderGiftService
     private $docSer;
     private $msSer;
     private $productSer;
+    private $orderModel;
 
-    /**
-     * 建構子
-     * 
-     * @param StockholderGiftsModel|null $sgModel 股東會資訊模型
-     * @param DocumentModel|null $docModel 文件模型
-     * @param DocumentService|null $docSer 文件服務
-     * @param MOPSScraperService|null $msSer MOPS爬蟲服務
-     * @param ProductService|null $productSer 紀念品服務
-     */
     public function __construct(
         $sgModel = null, 
         $docModel = null, 
         $docSer = null, 
         $msSer = null, 
-        $productSer = null
+        $productSer = null,
+        $orderModel = null
     ) {
         $this->sgModel = $sgModel ?? new StockholderGiftsModel();
         $this->docModel = $docModel ?? new DocumentModel();
         $this->docSer = $docSer ?? new DocumentService();
         $this->msSer = $msSer ?? new MOPSScraperService();
         $this->productSer = $productSer ?? new ProductService();
+        $this->orderModel = $orderModel ?? new OrderModel();
     }
 
     /**
@@ -58,12 +53,19 @@ class StockholderGiftService
         // 提取所有項目的 ID
         $allIds = array_column($datas['items'], 'id');
         
+        // 新增：取得各股東會的委託人數
+        $entrustCounts = $this->orderModel->getEntrustCountsByStockholderGifts($allIds);
+
         // 一次性獲取所有相關的文件組合
         $documentCombinations = $this->docModel->getDocCombinsBySGIds($allIds);
         
-        // 對每個項目進行格式化處理
+        // 對每個項目進行格式化處理，同時加入委託人數
         $formatItems = array_map(
-            fn(StockholderGift $item) => $item->formatForList($documentCombinations),
+            function(StockholderGift $item) use ($documentCombinations, $entrustCounts) {
+                $row = $item->formatForList($documentCombinations);
+                $row['entrustCount'] = $entrustCounts[$item->id] ?? 0;
+                return $row;
+            },
             $datas['items']
         );
 

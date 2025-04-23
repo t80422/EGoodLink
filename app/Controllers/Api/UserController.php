@@ -114,6 +114,7 @@ class UserController extends BaseApiController
 
             // 解析 JSON 請求並更新 User Entity
             $jsonData = $this->request->getJSON(true);
+            log_message('info', print_r($jsonData, true));
             $user->fill($jsonData);
             
             // 處理 canAutoVote 欄位

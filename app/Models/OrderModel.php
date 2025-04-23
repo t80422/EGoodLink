@@ -420,4 +420,55 @@ class OrderModel extends Model
             $this->insertBatch($batchData);
         }
     }
+
+    /**
+     * 批次取得多個股東會的委託人數
+     *
+     * @param array $sgIds 股東會 ID 陣列
+     * @return array 以 sgId 為 key，委託人數為 value 的對應陣列
+     */
+    public function getEntrustCountsByStockholderGifts(array $sgIds): array
+    {
+        if (empty($sgIds)) {
+            return [];
+        }
+        $builder = $this->builder('orders o')
+            ->select('o.o_sg_Id, COUNT(DISTINCT o.o_sa_Id) as total', false)
+            ->whereIn('o.o_sg_Id', $sgIds)
+            ->groupBy('o.o_sg_Id');
+        $results = $builder->get()->getResult();
+
+        $map = [];
+        foreach ($results as $row) {
+            $map[$row->o_sg_Id] = (int) $row->total;
+        }
+        foreach ($sgIds as $id) {
+            if (!isset($map[$id])) {
+                $map[$id] = 0;
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * 取得指定股東會的投票電投單條目
+     *
+     * @param int $sgId 股東會 ID
+     * @return array 每筆包含 sa_IdCardNum, meetingDate, stockCode
+     */
+    public function getVoteEntriesBySgId(int $sgId): array
+    {
+        if ($sgId <= 0) {
+            return [];
+        }
+
+        return $this->builder('orders o')
+            ->select('sa.sa_IdCardNum as idCardNum, sg.sg_MeetingDate as meetingDate, sg.sg_StockCode as stockCode')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->where('o.o_sg_Id', $sgId)
+            ->get()
+            ->getResultArray();
+    }
 }
