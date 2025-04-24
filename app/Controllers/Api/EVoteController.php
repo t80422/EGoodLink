@@ -20,11 +20,7 @@ class EVoteController extends BaseApiController
         $this->uploadSer = new UploadService();
     }
 
-    /**
-     * 獲取指定用戶管轄範圍內所有尚未投票但有發放紀念品的股票列表
-     * 
-     * @param int|null $userId 用戶ID
-     */
+    // 查看尚未投票的列表
     public function getUserPendingVotes($userId = null)
     {
         try {
@@ -32,7 +28,7 @@ class EVoteController extends BaseApiController
                 return $this->errorResponse('未提供用戶ID');
             }
 
-            $result = $this->evoteSer->getPendingVoteGifts($userId);
+            $result = $this->evoteSer->getUserPendingVotes($userId);
 
             return $this->successResponse('', $result);
         } catch (Exception $e) {

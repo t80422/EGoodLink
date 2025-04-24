@@ -344,7 +344,7 @@ class OrderModel extends Model
 
         $total = $builder->countAllResults(false);
         $page = max(1, $inputPage ?? 1);
-        $limit = 1;
+        $limit = 20;
         $offset = ($page - 1) * $limit;
         $items = $builder->limit($limit, $offset)
             ->get()
@@ -452,19 +452,19 @@ class OrderModel extends Model
     }
 
     /**
-     * 取得指定股東會的投票電投單條目
+     * 取得指定股東會的子帳號 ID 列表
      *
      * @param int $sgId 股東會 ID
-     * @return array 每筆包含 sa_IdCardNum, meetingDate, stockCode
+     * @return array 每筆只包含 saId
      */
-    public function getVoteEntriesBySgId(int $sgId): array
+    public function getSaIdsBySgId(int $sgId): array
     {
         if ($sgId <= 0) {
             return [];
         }
 
         return $this->builder('orders o')
-            ->select('sa.sa_IdCardNum as idCardNum, sg.sg_MeetingDate as meetingDate, sg.sg_StockCode as stockCode')
+            ->select('o.o_sa_Id as saId')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
             ->where('o.o_sg_Id', $sgId)

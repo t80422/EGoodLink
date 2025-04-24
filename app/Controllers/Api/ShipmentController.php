@@ -14,7 +14,7 @@ class ShipmentController extends BaseApiController
     public function __construct()
     {
         $this->shipmentSer = new ShipmentService();
-        $this->authSer=Services::auth();
+        $this->authSer = Services::auth();
     }
 
     // 新增
@@ -98,8 +98,8 @@ class ShipmentController extends BaseApiController
     public function getOrderSummary($userId = null)
     {
         try {
-            $page=$this->request->getVar('page');
-            $result = $this->shipmentSer->getOrderSummary($userId,(int)$page);
+            $page = $this->request->getVar('page');
+            $result = $this->shipmentSer->getOrderSummary($userId, (int)$page);
 
             return $this->successResponse('', $result);
         } catch (Exception $e) {
@@ -112,12 +112,32 @@ class ShipmentController extends BaseApiController
     {
         try {
             $params = $this->request->getGet();
-            $userId=$this->authSer->getUser()->id;   
-            $result = $this->shipmentSer->getMyShipmentList((int)$userId,$params);
+            $userId = $this->authSer->getUser()->id;
+            $result = $this->shipmentSer->getMyShipmentList((int)$userId, $params);
 
             return $this->successResponse('', $result);
         } catch (Exception $e) {
             return $this->errorResponse('取得我的出貨單列表時發生錯誤', $e);
+        }
+    }
+
+    // 匯出出貨單 Excel 檔案
+    public function export($id = null)
+    {
+        try {
+            $shipmentId = (int) $id;
+            // 取得匯出所需資料
+            $data = $this->shipmentSer->getExportData($shipmentId);
+
+            // 載入 Excel 範本並產生二進位內容
+            $templatePath = WRITEPATH . 'templates/出貨單範本檔.xlsx';
+            $excelService = new \App\Libraries\ExcelExportService($templatePath);
+            $content = $excelService->exportShipment($data);
+
+            // 直接回傳下載，不儲存至本地
+            return $this->response->download("出貨單-{$shipmentId}.xlsx", $content, true);
+        } catch (Exception $e) {
+            return $this->errorResponse('匯出出貨單失敗', $e);
         }
     }
 }

@@ -4,25 +4,24 @@ namespace App\Controllers\Api;
 
 use App\Libraries\OrderService;
 use App\Models\OrderModel;
-use App\Models\SubAccountModel;
-use App\Entities\Order;
 use Config\Services;
 use Exception;
+use App\Libraries\VoteStorageService;
 
 // 委託
 class OrderController extends BaseApiController
 {
-    protected $ordModel;
-    protected $saModel;
-    protected $authSer;
+    private $ordModel;
+    private $authSer;
     private $orderSer;
+    private $voteStorage;
 
     public function __construct()
     {
         $this->ordModel = new OrderModel();
-        $this->saModel = new SubAccountModel();
         $this->authSer = Services::auth();
         $this->orderSer = new OrderService();
+        $this->voteStorage = new VoteStorageService();
     }
 
     // 列表
@@ -142,6 +141,21 @@ class OrderController extends BaseApiController
             return $this->successResponse('送出委託成功');
         } catch (Exception $e) {
             return $this->errorResponse('送出委託時發生錯誤', $e);
+        }
+    }
+
+    // 上傳電投圖
+    public function uploadVoteImg()
+    {
+        try {
+            $sgId  = (int)$this->request->getVar('sgId');
+            $saId  = (int)$this->request->getVar('saId');
+            $file  = $this->request->getFile('img');
+            $this->voteStorage->storeVoteImg($sgId, $saId, $file);
+             
+            return $this->successResponse();
+        } catch (Exception $e) {
+            return $this->errorResponse('上傳失敗', $e);
         }
     }
 }

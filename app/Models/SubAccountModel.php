@@ -25,7 +25,7 @@ class SubAccountModel extends Model
 
     protected $validationRules = [
         'sa_Name' => 'required',
-        'sa_IdCardNum' => 'required|exact_length[10]|regex_match[/^[A-Z][1-2][0-9]{8}$/]',
+        'sa_IdCardNum' => 'permit_empty|exact_length[10]|regex_match[/^[A-Z][1-2][0-9]{8}$/]',
         'sa_u_Id' => 'required|is_natural_no_zero'
     ];
 
@@ -34,7 +34,6 @@ class SubAccountModel extends Model
             'required' => '姓名為必填',
         ],
         'sa_IdCardNum' => [
-            'required' => '身份證字號為必填',
             'exact_length' => '身份證字號必須為10碼',
             'regex_match' => '身分證字號格式不正確'
         ],
@@ -85,6 +84,10 @@ class SubAccountModel extends Model
 
     public function isIdCardNumExists(string $idCardNum): bool
     {
+        if (empty($idCardNum)) {
+            return false;
+        }
+        
         $builder = $this->where('sa_IdCardNum', $idCardNum);
 
         return $builder->countAllResults() > 0;

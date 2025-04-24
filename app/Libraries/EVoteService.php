@@ -13,7 +13,6 @@ class EVoteService
     protected $userModel;
     protected $subAccountModel;
     protected $sgModel;
-    /** @var VoteStorageService */
     protected $voteStorage;
 
     public function __construct()
@@ -25,12 +24,12 @@ class EVoteService
     }
 
     /**
-     * 獲取當前用戶管轄範圍內所有尚未投票但有發放紀念品的股票列表
-     * 
-     * @param int $userId 觸發用戶的ID
+     * 獲取指定用戶管轄範圍內所有尚未投票但有發放紀念品的股票列表
+     *
+     * @param int $userId 用戶ID
      * @return array 結果列表
      */
-    public function getPendingVoteGifts(int $userId): array
+    public function getUserPendingVotes(int $userId): array
     {
         try {
             // 步驟1: 定義搜尋範圍並初步過濾使用者 (包含自身和下層，排除自動投票的用戶)
@@ -189,16 +188,20 @@ class EVoteService
         
         // 檢查每個子帳號對每個股東會的投票狀態
         foreach ($subAccounts as $subAccount) {
-            $idCardNum = $subAccount->sa_IdCardNum;
+            $idCardNum = $subAccount->idCardNum;
+
+            if (empty($idCardNum)) {
+                continue;
+            }
+
             $stocks = [];
             
             foreach ($stockholderGifts as $gift) {
-                // 組合檔案名稱並檢查是否存在
-                $fileName = $this->voteStorage->generateFileName($gift->sg_MeetingDate, $gift->sg_StockCode, $idCardNum);
-                if (!$this->voteStorage->fileExists($fileName)) {
+                // 檢查是否存在
+                if (!$this->voteStorage->hasVoteImg($gift->id, $subAccount->id)) {
                     $stocks[] = [
-                        'stockCode' => $gift->sg_StockCode,
-                        'meetingDate' => $gift->sg_MeetingDate
+                        'sgId' => $gift->id,
+                        'stockCode' => $gift->sg_StockCode
                     ];
                 }
             }
@@ -206,6 +209,7 @@ class EVoteService
             // 只有當有未投票的股票時才添加此身分證字號
             if (!empty($stocks)) {
                 $result[] = [
+                    'saId' => $subAccount->id,
                     'idCardNum' => $idCardNum,
                     'stocks' => $stocks
                 ];

@@ -151,4 +151,63 @@ class ShipmentService
         
         return $result;
     }
+
+    /**
+     * 取得出貨單匯出所需欄位資料
+     *
+     * @param int $shipmentId
+     * @return array
+     * @throws \Exception
+     */
+    public function getExportData(int $shipmentId): array
+    {
+        // 取得出貨單主檔
+        $shipment = $this->shipmentModel->find($shipmentId);
+        if (! $shipment) {
+            throw new \Exception('找不到指定的出貨單');
+        }
+
+        // 備註
+        $memo = $shipment->memo;
+
+        // 訂單總件數
+        $orderCount = $this->orderModel
+            ->where('o_s_Id', $shipmentId)
+            ->countAllResults(false);
+
+        // 取得戶名、收件人、電話與地址
+        $userInfo = $this->shipmentModel->getExportUserInfo($shipmentId) ?? [];
+
+        // 取得紀念品明細
+        $items = $this->shipmentModel->getProductDetails($shipmentId);
+        
+        // 取得逐件明細：股票名稱與戶名
+        $ordersRaw = $this->orderModel
+            ->builder('orders o')
+            ->select('sg.sg_StockCode as stockCode, sg.sg_StockName as stockName, sa.sa_Name as accountName', false)
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->where('o.o_s_Id', $shipmentId)
+            ->get()
+            ->getResultArray();
+        // 組合為 stock 與 accountName
+        $orders = array_map(function ($row) {
+            return [
+                'stock'       => sprintf('%s %s', $row['stockCode'], $row['stockName']),
+                'accountName' => $row['accountName'],
+            ];
+        }, $ordersRaw);
+
+        return [
+            'memo'             => $memo,
+            'totalCount'       => $orderCount,
+            'recipientName'    => $userInfo['userName'] ?? '',
+            'recipientPhone'   => $userInfo['phone'] ?? '',
+            'recipientAddress' => $userInfo['address'] ?? '',
+            // sequential orders for first dynamic block
+            'orders'           => $orders,
+            // products items for second dynamic block
+            'items'            => $items,
+        ];
+    }
 }

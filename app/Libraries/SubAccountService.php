@@ -20,33 +20,26 @@ class SubAccountService
 
     public function createSubAccount(array $data)
     {
-        if ($this->saModel->isIdCardNumExists($data['idCardNum'])) {
+        if (!empty($data['idCardNum']) && $this->saModel->isIdCardNumExists($data['idCardNum'])) {
             throw new Exception('此身份證字號已存在');
         }
 
         $subAccount = new SubAccount($data);
-        if(!$this->saModel->insert($subAccount)){
-            // 獲取驗證錯誤
-            $errors = $this->saModel->errors();
-            if (!empty($errors)) {
-                // 如果有驗證錯誤，將其格式化為可讀字符串
-                $errorMessage = '';
-                foreach ($errors as $field => $error) {
-                    $errorMessage .= $error . "; ";
-                }
-                throw new Exception('新增失敗: ' . $errorMessage);
+
+        if (!$this->saModel->insert($subAccount)) {
+            // 取得驗證錯誤
+            $validationErrors = $this->saModel->errors();
+            if (!empty($validationErrors)) {
+                throw new Exception('新增失敗: ' . implode('; ', $validationErrors));
             }
-            
-            // 獲取資料庫錯誤
+
+            // 取得資料庫錯誤
             $dbError = $this->saModel->db->error();
-            if (!empty($dbError) && $dbError['code'] !== 0) {
-                // 資料庫錯誤
-                throw new Exception('新增失敗: 資料庫錯誤 - [' . $dbError['code'] . '] ' . $dbError['message']);
+            if (!empty($dbError['code'])) {
+                throw new Exception(sprintf('新增失敗: 資料庫錯誤 [%d] %s', $dbError['code'], $dbError['message']));
             }
-            
-            // 如果沒有具體錯誤信息，記錄輸入資料以協助調試
-            log_message('error', '子帳號新增失敗，輸入資料: ' . json_encode($data));
-            throw new Exception('新增失敗');
+
+            throw new Exception('新增失敗: 未知錯誤');
         }
     }
 

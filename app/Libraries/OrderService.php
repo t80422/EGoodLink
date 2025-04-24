@@ -15,6 +15,7 @@ class OrderService
     private $saModel;
     private $sgModel;
     private $docSer;
+    private $voteStorage;
 
     public function __construct()
     {
@@ -22,6 +23,7 @@ class OrderService
         $this->saModel   = new SubAccountModel();
         $this->sgModel   = new StockholderGiftsModel();
         $this->docSer    = new DocumentService();
+        $this->voteStorage = new VoteStorageService();
     }
 
     public function getConditions(): array
@@ -61,12 +63,12 @@ class OrderService
      * @param int   $userId 登入使用者 ID
      * @return array 回傳 valid 和 invalid 兩種清單，格式 ['valid'=>[], 'invalid'=>[]]
      */
-    public function checkStockholderStatus(array $stockholderGiftIds, int $userId): array
+    public function checkStockholderStatus(array $sgIds, int $userId): array
     {
 
         $userIds     = $this->resolveUserIds($userId);
         $subAccounts = $this->saModel->findByUserIds($userIds);
-        $gifts       = $this->sgModel->find($stockholderGiftIds);
+        $gifts       = $this->sgModel->find($sgIds);
 
         $valid   = [];
         $invalid = [];
@@ -74,21 +76,24 @@ class OrderService
         foreach ($gifts as $sg) {
             foreach ($subAccounts as $sub) {
                 // 檢查投票狀態
-                $hasVoted    = $this->hasVoted($sg->sg_MeetingDate, $sg->sg_StockCode, $sub->sa_IdCardNum);
+                $hasVoted = $this->voteStorage->hasVoteImg($sg->sg_Id, $sub->sa_Id);
 
                 // 取得所有文件組合的完成狀態
                 $docStatuses = $this->docSer->getDocCombinationStatuses($sub->sa_Id, $sg->sg_Id);
 
                 // 判斷是否至少有一組文件組合完全符合
-                $docComplete = false;
+                $docComplete = true;
+
                 foreach ($docStatuses as $statuses) {
                     $allOk = true;
+
                     foreach ($statuses as $status) {
                         if (!$status['has']) {
                             $allOk = false;
                             break;
                         }
                     }
+
                     if ($allOk) {
                         $docComplete = true;
                         break;
@@ -137,20 +142,5 @@ class OrderService
             return array_merge([$userId], $memberIds);
         }
         return [$userId];
-    }
-
-    /**
-     * 檢查子帳號是否已進行投票
-     *
-     * @param string $meetingDate 股東會日期字串
-     * @param string $stockCode 股號
-     * @param string $idCardNum 子帳號身份證號
-     * @return bool 回傳 true 表示已投票，false 表示未投票
-     */
-    protected function hasVoted(string $meetingDate, string $stockCode, string $idCardNum): bool
-    {
-        $fileName = sprintf('%s_%s_%s.jpg', $meetingDate, $stockCode, $idCardNum);
-        $path     = WRITEPATH . 'uploads/votes/' . $fileName;
-        return is_file($path);
     }
 }

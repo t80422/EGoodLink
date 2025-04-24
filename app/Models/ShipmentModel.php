@@ -200,4 +200,27 @@ class ShipmentModel extends Model
             'items' => $items
         ];
     }
+
+    /**
+     * 取得出貨單的戶名、收件人、電話與地址等資訊
+     *
+     * @param int $shipmentId
+     * @return array|null
+     */
+    public function getExportUserInfo(int $shipmentId): ?array
+    {
+        return $this->builder('orders o')
+            ->select(
+                'DISTINCT sa.sa_Name as accountName, '
+                . 'u.u_Name as userName, '
+                . 'u.u_Phone as phone, '
+                . 'u.u_Address as address',
+                false
+            )
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->join('users u', 'u.u_Id = sa.sa_u_Id')
+            ->where('o.o_s_Id', $shipmentId)
+            ->get()
+            ->getRowArray();
+    }
 }
