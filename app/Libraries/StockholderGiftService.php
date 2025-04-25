@@ -18,20 +18,13 @@ class StockholderGiftService
     private $productSer;
     private $orderModel;
 
-    public function __construct(
-        $sgModel = null, 
-        $docModel = null, 
-        $docSer = null, 
-        $msSer = null, 
-        $productSer = null,
-        $orderModel = null
-    ) {
-        $this->sgModel = $sgModel ?? new StockholderGiftsModel();
-        $this->docModel = $docModel ?? new DocumentModel();
-        $this->docSer = $docSer ?? new DocumentService();
-        $this->msSer = $msSer ?? new MOPSScraperService();
-        $this->productSer = $productSer ?? new ProductService();
-        $this->orderModel = $orderModel ?? new OrderModel();
+    public function __construct() {
+        $this->sgModel = new StockholderGiftsModel();
+        $this->docModel = new DocumentModel();
+        $this->docSer = new DocumentService();
+        $this->msSer = new MOPSScraperService();
+        $this->productSer = new ProductService();
+        $this->orderModel = new OrderModel();
     }
 
     /**

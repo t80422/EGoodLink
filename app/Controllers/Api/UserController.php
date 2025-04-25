@@ -7,6 +7,7 @@ use App\Libraries\EmailService;
 use App\Models\LocationModel;
 use App\Models\UserModel;
 use App\Models\RoleModel;
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use Config\Services;
 use Exception;
 
@@ -82,13 +83,6 @@ class UserController extends BaseApiController
 
             $userId = $this->userModel->insert($data);
 
-            if (!$userId) {
-                // 記錄資料庫錯誤訊息
-                $dbError = $this->userModel->db->error();
-                log_message('error', '建立帳號失敗: ' . ($dbError['message'] ?? '未知錯誤'));
-                return $this->errorResponse('建立帳號失敗');
-            }
-
             // 取得使用者資料
             $user = $this->userModel->find($userId);
 
@@ -99,6 +93,8 @@ class UserController extends BaseApiController
             return $this->successResponse('註冊成功,請檢查您的信箱進行驗證');
         } catch (\Exception $e) {
             return $this->errorResponse('建立帳號時發生錯誤', $e);
+        }catch(DatabaseException $e){
+            return $this->errorResponse('建立帳號時發生錯誤');
         }
     }
 
@@ -310,6 +306,11 @@ class UserController extends BaseApiController
     private function handleCanAutoVoteField($newValue, ?bool $currentValue): bool
     {
         $currentUser = $this->authService->getUser();
+
+        if(!$currentUser){
+            return false;
+        }
+
         // 如果不是系統管理員
         if ($currentUser->role !== "1") {
             // 如果是新增，返回預設值 false

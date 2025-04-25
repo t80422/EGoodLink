@@ -14,9 +14,9 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         $routes->post('login-backend', 'AuthController::login_backend'); // 後台登入
         $routes->post('login-autoVote', 'AuthController::login_autoVote'); // E股投登入
         $routes->post('resend-verification', 'AuthController::resendVerification');
-        $routes->post('register', 'UserController::create');
-        $routes->post('request-reset', 'AuthController::requestPasswordReset');
-        $routes->post('reset-password/(:segment)', 'AuthController::resetPassword/$1');
+        $routes->post('register', 'UserController::create'); // 註冊
+        $routes->post('request-reset', 'AuthController::requestPasswordReset'); // 忘記密碼
+        $routes->post('reset-password/(:segment)', 'AuthController::resetPassword/$1'); // 重設密碼
         $routes->get('verify-email/(:segment)', 'AuthController::verifyEmail/$1');
     });
 

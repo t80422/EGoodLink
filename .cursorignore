@@ -19,9 +19,6 @@ public/
 
 uploads/
 
-# 忽略 Composer 依賴
-vendor/
-
 # 忽略可寫入資料夾（cache、logs、session、templates、uploads）
 writable/
 
@@ -30,3 +27,6 @@ builds/
 
 # 忽略 Nuxt & 靜態前端產物
 public/_nuxt/
+
+/build/
+
