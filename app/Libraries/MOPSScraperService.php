@@ -11,14 +11,12 @@ class MOPSScraperService
   /**
    * 獲取股東會詳細資訊
    *
-   * @param string $link 股東會資訊連結
+   * @param string $htmlContent 股東會資訊連結
    * @return array 股東會詳細資訊
    */
-  public function fetchStockholderMeetingDetail(string $link): array
+  public function fetchStockholderMeetingDetail(string $htmlContent): array
   {
     try {
-      $htmlContent = $this->fetchContent($link);
-
       $meetingType = '';
       $meetingDate = '';
       $lastBuyDate = '';
@@ -30,10 +28,10 @@ class MOPSScraperService
 
       // 提取會議類型
       if (preg_match('/二、股東會種類：(.*?)(?:<|$)/s', $htmlContent, $matches)) {
-        if (strpos($matches[1], '臨時') !== false) {
+        if (strpos($matches[1], '臨時') == true) {
           $meetingType = StockholderGift::MEETING_TYPE_TEMPORARY; // 臨時股東會
-        } else {
-          $meetingType = StockholderGift::MEETING_TYPE_TEMPORARY; // 股東常會 (預設值)
+        } else if (strpos($matches[1], '常會') == true) {
+          $meetingType = StockholderGift::MEETING_TYPE_REGULAR; // 股東常會
         }
       }
 
@@ -98,7 +96,6 @@ class MOPSScraperService
         'giftName' => $giftName,
         'votingDateStart' => $voteStartDate,
         'votingDateEnd' => $voteEndDate,
-        'dataSource' => $link,
       ];
     } catch (Exception $e) {
       throw $e;
@@ -150,7 +147,7 @@ class MOPSScraperService
       $items[] = [
         'stockCode' => $stockCode,
         'stockName' => $stockName,
-        'link' => $link,
+        'dataSource' => $link,
         'pubDate' => $formattedDate,
       ];
     }
@@ -163,7 +160,7 @@ class MOPSScraperService
    *
    * @param string $url 要抓取的URL
    */
-  private function fetchContent(string $url): string
+  public function fetchContent(string $url): string
   {
     $curl = curl_init();
 

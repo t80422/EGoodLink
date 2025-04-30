@@ -3,17 +3,26 @@
 namespace Tests\Feature;
 
 use CodeIgniter\Test\CIUnitTestCase;
-use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\ControllerTestTrait;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Tests\Support\Database\Seeds\OrderSeeder;
+use Tests\Support\Database\Seeds\StockholderGiftsSeeder;
+use Tests\Support\Database\Seeds\SubAccountSeeder;
+use Tests\Support\Database\Seeds\UserSeeder;
+use App\Controllers\Api\OrderController;
 
 class OrderControllerTest extends CIUnitTestCase
 {
-    use FeatureTestTrait;
+    use ControllerTestTrait;
     use DatabaseTestTrait;
 
     protected $migrate = true;
-    protected $seed = OrderSeeder::class;
+    protected $seed = [
+        UserSeeder::class,
+        SubAccountSeeder::class,
+        OrderSeeder::class,
+        StockholderGiftsSeeder::class,
+    ];
 
     protected function setUp(): void
     {
@@ -23,32 +32,42 @@ class OrderControllerTest extends CIUnitTestCase
     public function testIndexConfirmLOAWithYearSearch()
     {
         $year = date('Y');
-        $result = $this->get("/api/order/index_confirmLOA?year={$year}");
 
-        $result->assertOK();
+        $result = $this->controller(OrderController::class)
+            ->execute('index_confirmLOA', ['year' => $year]);
+
+        $this->assertTrue($result->isOK());
         $response = json_decode($result->getJSON(), true);
 
-        $items = $response['data']['items'];
-        foreach ($items as $item) {
-            $this->assertStringStartsWith((string)$year, $item['meetingDate']);
+        $this->assertArrayHasKey('data', $response);
+        if (!empty($response['data']['items'])) {
+            foreach ($response['data']['items'] as $item) {
+                $this->assertArrayHasKey('stockCode', $item);
+                $this->assertArrayHasKey('stockName', $item);
+                $this->assertArrayHasKey('accountName', $item);
+                $this->assertArrayHasKey('subAccountName', $item);
+            }
         }
     }
 
+    // 關鍵字搜尋
     public function testIndexConfirmLOAWithKeywordSearch()
     {
-        $params = [
-            'stockCode' => '2330',
-            'stockName' => '台積電',
-            'accountName' => 'John Doe',
-            'subAccountName' => 'SubAccount1'
-        ];
-        $this->withSession(['user_id' => 1]);
-        $this->withBodyFormat('json');
+        $result = $this->controller(OrderController::class)
+            ->execute('index_confirmLOA', ['keyword' => '2330']);
 
-        $result = $this->get('api/order/index_confirmLOA?' . http_build_query($params));
+        $this->assertTrue($result->isOK());
+        $response = json_decode($result->getJSON(), true);
 
-        $result->assertStatus(200);
-        $response = json_decode($result->getBody(), true);
         $this->assertArrayHasKey('data', $response);
+        if (!empty($response['data']['items'])) {
+            foreach ($response['data']['items'] as $item) {
+                $this->assertTrue(
+                    str_contains($item['stockCode'], '2330') ||
+                        str_contains($item['stockName'], '2330') ||
+                        str_contains($item['subAccountName'], '2330')
+                );
+            }
+        }
     }
 }

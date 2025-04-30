@@ -486,7 +486,8 @@ class OrderModel extends Model
                 sg.sg_StockCode stockCode,
                 sg.sg_StockName stockName,
                 u.u_Name as accountName,
-                sa.sa_Name as subAccountName
+                sa.sa_Name as subAccountName,
+                o.o_has_LOA as hasLOA
             ')
             ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')

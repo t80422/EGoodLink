@@ -195,9 +195,10 @@ class StockholderGiftService
                 if ($this->sgModel->checkDuplicateStockCodeByPubDate($item['stockCode'], $item['pubDate'])) {
                     continue;
                 }
-                
+
                 // 取得詳細資訊
-                $meetingDetail = $this->msSer->fetchStockholderMeetingDetail($item['link']);
+                $content = $this->msSer->fetchContent($item['dataSource']);
+                $meetingDetail = $this->msSer->fetchStockholderMeetingDetail($content);
                 $result = array_merge($item, $meetingDetail);
 
                 // 防止抓到空資料

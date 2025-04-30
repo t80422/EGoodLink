@@ -27,6 +27,10 @@ class CreateOrdersTable extends Migration
                 'unsigned'   => true,
                 'null'       => false,
             ],
+            'o_has_LOA' => [
+                'type' => 'boolean',
+                'default' => false,
+            ],
         ]);
         $this->forge->addKey('o_Id', true);
         $this->forge->createTable('orders');

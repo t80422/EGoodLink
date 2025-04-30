@@ -56,6 +56,10 @@ class CreateStockholderGiftsTable extends Migration
                 'type' => 'DATETIME',
                 'null' => true,
             ],
+            'sg_LOA' => [
+                'type' => 'boolean',
+                'default' => false,
+            ],
         ]);
 
         $this->forge->addKey('sg_Id', true);
