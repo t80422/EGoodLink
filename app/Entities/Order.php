@@ -14,6 +14,7 @@ class Order extends Entity
         'memo' => 'o_Memo', // 備註
         'date' => 'o_Date', // 建立時間
         'sId' => 'o_sh_Id', // 出貨編號
+        'hasLOA' => 'o_has_LOA', // 是否已送出委託書確認
     ];
 
     public const STATUS_PENDING = 0;

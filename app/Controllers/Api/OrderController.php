@@ -118,7 +118,7 @@ class OrderController extends BaseApiController
 
             $userId = $this->authSer->getUser()->id;
             $data   = $this->orderSer->checkStockholderStatus($ids, $userId);
-            
+
             return $this->successResponse('', $data);
         } catch (Exception $e) {
             return $this->errorResponse('確認委託時發生錯誤', $e);
@@ -152,10 +152,36 @@ class OrderController extends BaseApiController
             $saId  = (int)$this->request->getVar('saId');
             $file  = $this->request->getFile('img');
             $this->voteStorage->storeVoteImg($sgId, $saId, $file);
-             
+
             return $this->successResponse();
         } catch (Exception $e) {
             return $this->errorResponse('上傳失敗', $e);
+        }
+    }
+
+    // 委託書確認列表
+    public function index_confirmLOA()
+    {
+        try {
+            $params = $this->request->getGet();
+            $result = $this->ordModel->getLOAOrders($params);
+
+            return $this->successResponse('', $result);
+        } catch (Exception $e) {
+            return $this->errorResponse('取得列表時發生錯誤', $e);
+        }
+    }
+
+    // 委託書確認送出
+    public function submit()
+    {
+        try {
+            $data = $this->request->getJSON(true);
+            $this->ordModel->submitLOAOrders($data);
+
+            return $this->successResponse();
+        } catch (Exception $e) {
+            return $this->errorResponse('送出時發生錯誤', $e);
         }
     }
 }

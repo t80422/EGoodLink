@@ -6,6 +6,7 @@ use CodeIgniter\Router\RouteCollection;
  * @var RouteCollection $routes
  */
 
+
 $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($routes) {
     // 認證相關路由
     $routes->group('auth', static function ($routes) {
@@ -109,7 +110,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         // 股東會資訊
         $routes->group('stock', static function ($routes) {
             $routes->post('/', 'StockholderGiftsController::create');
-            $routes->get('/', 'StockholderGiftsController::getStockholderInfos');
+            $routes->get('/', 'StockholderGiftsController::autoGetStockholders'); // 自動抓取股東會資訊
             $routes->put('/', 'StockholderGiftsController::updateInfo');
             $routes->get('index', 'StockholderGiftsController::index_backend'); // 列表
             $routes->get('export-votes/(:num)', 'StockholderGiftsController::exportVotes/$1'); // 匯出電投單
@@ -118,6 +119,12 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         // 電子投票
         $routes->group('evote', static function ($routes) {
             $routes->get('pending-votes/(:num)', 'EVoteController::getUserPendingVotes/$1'); // 查看特定用戶尚未投票的列表
+        });
+
+        // 訂單管理
+        $routes->group('orders', static function ($routes) {
+            $routes->get('/', 'OrderController::index_confirmLOA'); // 委託書確認列表
+            $routes->post('/', 'OrderController::submit'); // 委託書確認送出
         });
     });
 
@@ -168,7 +175,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
 
     // E股投路由
     $routes->group('autoVote', ['filter' => 'auth'], static function ($routes) {
-        $routes->get('(:num)', 'EVoteController::getUserPendingVotes/$1'); // 查看尚未投票的列表
+        $routes->get('(:num)', 'EVoteController::getUserPendingVotes/$1'); // 取得子帳號資訊
         $routes->post('/', 'EVoteController::uploadVoteImg'); // 投票圖片上傳
     });
 

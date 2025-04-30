@@ -18,7 +18,8 @@ class OrderModel extends Model
         'o_Status',
         'o_Memo',
         'o_s_Id',
-        'o_Date'
+        'o_Date',
+        'o_has_LOA'
     ];
 
     public const STATUS = [
@@ -471,4 +472,93 @@ class OrderModel extends Model
             ->get()
             ->getResultArray();
     }
+
+    /**
+     * 取得委託書委託列表
+     *
+     * @return array
+     */
+    public function getLOAOrders($params): array
+    {
+        $builder = $this->builder('orders o')
+            ->select('
+                o.o_Id orderId,
+                sg.sg_StockCode stockCode,
+                sg.sg_StockName stockName,
+                u.u_Name as accountName,
+                sa.sa_Name as subAccountName
+            ')
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->join('users u', 'u.u_Id = sa.sa_u_Id')
+            ->where('sg.sg_LOA', true);
+
+        // 年分
+        if (!empty($params['year'])) {
+            $startDate = $params['year'] . '-01-01';
+            $endDate = $params['year'] . '-12-31';
+            $builder->where('sg_MeetingDate >=', $startDate)
+                ->where('sg_MeetingDate <=', $endDate);
+        }
+
+        // 關鍵字
+        if (!empty($params['keyword'])) {
+            $builder->groupStart()
+                ->like('sg_StockName', $params['keyword'])
+                ->orLike('sg_StockCode', $params['keyword'])
+                ->orLike('sa.sa_Name', $params['keyword'])
+                ->groupEnd();
+        }
+
+        // 分頁
+        $page = empty($params['page']) ? 1 : $params['page'];
+        $limit = 20;
+        $offset = ($page - 1) * $limit;
+        $builder->limit($limit, $offset);
+        $total = $builder->countAllResults(false);
+        $results = $builder->get()->getResultArray();
+
+        return [
+            'total' => $total,
+            'page' => $page,
+            'totalPages' => ceil($total / $limit),
+            'items' => $results
+        ];
+    }
+
+    /**
+     * 送出委託書確認
+     *
+     * @param array $data 包含訂單 ID 和 LOA 狀態的陣列，例如：[{"orderId": 1, "hasLOA": 0}, {"orderId": 2, "hasLOA": 1}]
+     * @return bool 返回操作是否成功
+     */
+    public function submitLOAOrders(array $data): bool
+    {
+        if (empty($data)) {
+            return true; // 沒有數據需要處理，視為成功
+        }
+
+        $success = true;
+
+        foreach ($data as $item) {
+            // 確保每個項目都包含 orderId 和 hasLOA
+            if (!isset($item['orderId'], $item['hasLOA'])) {
+                $success = false; // 標記為部分失敗
+                continue;
+            }
+
+            $orderId = $item['orderId'];
+            $hasLOA = (int) $item['hasLOA']; // 確保是整數，符合資料庫欄位類型
+
+            // 假設您的訂單資料表中有一個欄位叫做 'has_loa'
+            $updated = $this->update($orderId, ['o_has_LOA' => $hasLOA]);
+
+            if (!$updated) {
+                $success = false;
+            }
+        }
+
+        return $success;
+    }
+
 }

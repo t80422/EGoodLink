@@ -17,7 +17,7 @@ class StockholderGiftsController extends BaseApiController
     protected $sgModel;
     protected $docModel;
     private $sgSer;
-    /** @var VoteStorageService */
+
     private $voteStorageService;
 
     public function __construct()
@@ -197,11 +197,11 @@ class StockholderGiftsController extends BaseApiController
         }
     }
 
-    // 取得股東會資訊
-    public function getStockholderInfos()
+    // 自動抓取股東會資訊
+    public function autoGetStockholders()
     {
         try {
-            $rssItems = $this->sgSer->getStockholderInfos();
+            $rssItems = $this->sgSer->crawlerStockholderInfos();
 
             return $this->successResponse('', $rssItems);
         } catch (Exception $e) {

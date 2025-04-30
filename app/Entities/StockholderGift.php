@@ -57,7 +57,9 @@ class StockholderGift extends Entity
         'phone' => 'sg_Phone',
         'updatedAt' => 'sg_UpdatedAt',
         'votingDateStart' => 'sg_VotingDateStart',
-        'votingDateEnd' => 'sg_VotingDateEnd'
+        'votingDateEnd' => 'sg_VotingDateEnd',
+        'LOA'=>'sg_LOA', // 是否需要委託書(Letter of Authorization )
+        'dataSource'=>'sg_data_source', // 資料來源
     ];
 
     public function formatforOption(): array
@@ -110,6 +112,7 @@ class StockholderGift extends Entity
             'phone' => $this->phone,
             'stockPrice' => $this->stockPrice,
             'priceChange' => $this->priceChange,
+            'dataSource' => $this->dataSource,
         ];
     }
 }

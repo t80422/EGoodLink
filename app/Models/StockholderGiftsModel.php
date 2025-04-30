@@ -29,7 +29,9 @@ class StockholderGiftsModel extends Model
         'sg_GiftStatus',
         'sg_VotingDateStart',
         'sg_VotingDateEnd',
-        'sg_UpdatedAt'
+        'sg_UpdatedAt',
+        'sg_LOA',
+        'sg_data_source',
     ];
 
     public function getList($params = [], string $context)

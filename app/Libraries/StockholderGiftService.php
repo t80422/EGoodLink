@@ -18,7 +18,8 @@ class StockholderGiftService
     private $productSer;
     private $orderModel;
 
-    public function __construct() {
+    public function __construct()
+    {
         $this->sgModel = new StockholderGiftsModel();
         $this->docModel = new DocumentModel();
         $this->docSer = new DocumentService();
@@ -33,10 +34,10 @@ class StockholderGiftService
      * @param array $params 查詢參數
      * @return array 包含分頁資訊和格式化的股東會紀念品列表
      */
-    public function getList(array $params = [],string $context): array
+    public function getList(array $params = [], string $context): array
     {
         // 從模型取得原始列表資料
-        $datas = $this->sgModel->getList($params,$context);
+        $datas = $this->sgModel->getList($params, $context);
 
         // 如果沒有資料，直接返回
         if (empty($datas['items'])) {
@@ -45,16 +46,16 @@ class StockholderGiftService
 
         // 提取所有項目的 ID
         $allIds = array_column($datas['items'], 'id');
-        
+
         // 新增：取得各股東會的委託人數
         $entrustCounts = $this->orderModel->getEntrustCountsByStockholderGifts($allIds);
 
         // 一次性獲取所有相關的文件組合
         $documentCombinations = $this->docModel->getDocCombinsBySGIds($allIds);
-        
+
         // 對每個項目進行格式化處理，同時加入委託人數
         $formatItems = array_map(
-            function(StockholderGift $item) use ($documentCombinations, $entrustCounts) {
+            function (StockholderGift $item) use ($documentCombinations, $entrustCounts) {
                 $row = $item->formatForList($documentCombinations);
                 $row['entrustCount'] = $entrustCounts[$item->id] ?? 0;
                 return $row;
@@ -86,10 +87,10 @@ class StockholderGiftService
 
         // 獲取相關的文件組合
         $allCombinations = $this->docModel->getDocCombinsBySGIds([$id]);
-        
+
         // 格式化詳細資訊
         $result = $data->formatForDetail();
-        
+
         // 添加文件組合資訊
         $result['documentCombinations'][] = $allCombinations[$id] ?? null;
 
@@ -177,41 +178,12 @@ class StockholderGiftService
     }
 
     /**
-     * 取得股東會資訊
+     * 爬取股東會資訊
      *
-     * @return void
+     * @return array 爬取的股東會資訊
+     * @throws Exception 爬取過程中拋出的異常
      */
-    // public function getStockholderInfos()
-    // {
-    //     try {
-    //         $rssItems = $this->msSer->ProcessRSSData();
-    //         $result = [];
-    //         $limit = 20;
-    //         $count = 0;
-
-    //         foreach ($rssItems as $item) {
-    //             // 檢查該股票是否重複
-    //             if ($this->sgModel->checkDuplicateStockCodeByPubDate($item['stockCode'], $item['pubDate'])) {
-    //                 continue;
-    //             }
-
-    //             if ($count == $limit) {
-    //                 break;
-    //             }
-
-    //             $meetingDetail = $this->msSer->fetchStockholderMeetingDetail($item['link']);
-    //             $result[] = array_merge($item, $meetingDetail);
-
-    //             $count++;
-    //         }
-
-    //         return $result;
-    //     } catch (Exception $e) {
-    //         throw $e;
-    //     }
-    // }
-
-    public function getStockholderInfos()
+    public function crawlerStockholderInfos()
     {
         try {
             ini_set('max_execution_time', '300'); //300 seconds = 5 minutes  防止腳本因長時間運行而被伺服器強行中止。
@@ -223,20 +195,13 @@ class StockholderGiftService
                 if ($this->sgModel->checkDuplicateStockCodeByPubDate($item['stockCode'], $item['pubDate'])) {
                     continue;
                 }
-
+                
                 // 取得詳細資訊
                 $meetingDetail = $this->msSer->fetchStockholderMeetingDetail($item['link']);
-                usleep(500000);
-
                 $result = array_merge($item, $meetingDetail);
 
                 // 防止抓到空資料
-                if (empty($result['meetingDate'])) {
-                    throw new Exception('網頁訪問抓取資料時出現錯誤');
-                }
-
-                // 檢查重複
-                if ($this->sgModel->checkDuplicateStockCode($result['stockCode'], $result['meetingDate'])) {
+                if (!isset($result['meetingType'])) {
                     continue;
                 }
 
@@ -247,12 +212,22 @@ class StockholderGiftService
         }
     }
 
+    /**
+     * 更新股東會資訊
+     *
+     * @param array $data 包含股東會資訊的資料
+     * @throws Exception 當更新過程中發生異常時拋出
+     */
     public function updateInfo($data)
     {
         try {
             // 找出該股票
             $stockCode = $data['stockCode'];
             $meetingDate = $data['meetingDate'];
+
+            if (empty($meetingDate)) {
+                return;
+            }
 
             $stock = $this->sgModel->getByCodeAndMeetingDate($stockCode, $meetingDate);
 
@@ -267,6 +242,7 @@ class StockholderGiftService
             if ($stock->id) {
                 $stockId = $stock->id;
                 $stock->updatedAt = date('Y-m-d H:i:s');
+                
                 $this->sgModel->update($stockId, $stock);
             } else { // 沒找到就新增
                 $stockId = $this->sgModel->insert($stock);

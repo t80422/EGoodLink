@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Controllers;
+namespace Tests\Feature;
 
 use App\Models\UserModel;
 use CodeIgniter\Test\CIUnitTestCase;

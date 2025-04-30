@@ -25,6 +25,8 @@ class MOPSScraperService
       $giftInfo = '';
       $giftStatus = null;
       $giftName = '';
+      $voteStartDate = '';
+      $voteEndDate = '';
 
       // 提取會議類型
       if (preg_match('/二、股東會種類：(.*?)(?:<|$)/s', $htmlContent, $matches)) {
@@ -77,13 +79,26 @@ class MOPSScraperService
         $giftStatus = StockholderGift::GIFT_STATUS_UNDECIDED; // 尚未決定或未知
       }
 
+      // 提取投票日期起迄
+      if (preg_match('/行使期間：自民國(.*?)至(.*?)止/', $htmlContent, $matches)) {
+        $startRocDate = trim($matches[1]); // 例如：民國114年05月21日
+        $endRocDate = trim($matches[2]);   // 例如：民國114年06月17日
+
+        // 轉換民國年為西元年
+        $voteStartDate = $this->convertRocDateToGregorian($startRocDate)->format('Y-m-d');
+        $voteEndDate = $this->convertRocDateToGregorian($endRocDate)->format('Y-m-d');
+      }
+
       return [
         'meetingType' => $meetingType,
         'meetingDate' => $meetingDate,
         'lastBuyDate' => $lastBuyDate,
         'giftInfo' => $giftInfo,
         'giftStatus' => $giftStatus,
-        'giftName' => $giftName // 新增欄位：紀念品名稱
+        'giftName' => $giftName,
+        'votingDateStart' => $voteStartDate,
+        'votingDateEnd' => $voteEndDate,
+        'dataSource' => $link,
       ];
     } catch (Exception $e) {
       throw $e;
@@ -161,6 +176,8 @@ class MOPSScraperService
     curl_setopt($curl, CURLOPT_TIMEOUT, 50);
 
     $content = curl_exec($curl);
+
+    usleep(200000); // 等待0.2秒
 
     if (curl_errno($curl)) {
       throw new Exception('cURL Error: ' . curl_error($curl));

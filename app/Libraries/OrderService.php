@@ -80,14 +80,18 @@ class OrderService
 
                 // 取得所有文件組合的完成狀態
                 $docStatuses = $this->docSer->getDocCombinationStatuses($sub->sa_Id, $sg->sg_Id);
-
                 // 判斷是否至少有一組文件組合完全符合
-                $docComplete = true;
+                $docComplete = false;
 
                 foreach ($docStatuses as $statuses) {
                     $allOk = true;
 
                     foreach ($statuses as $status) {
+                        if($status['docName'] == '不需繳交'){
+                            $allOk = true;
+                            break;
+                        }
+
                         if (!$status['has']) {
                             $allOk = false;
                             break;

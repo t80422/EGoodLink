@@ -201,7 +201,8 @@ class EVoteService
                 if (!$this->voteStorage->hasVoteImg($gift->id, $subAccount->id)) {
                     $stocks[] = [
                         'sgId' => $gift->id,
-                        'stockCode' => $gift->sg_StockCode
+                        'stockCode' => $gift->sg_StockCode,
+                        'stockName' => $gift->sg_StockName
                     ];
                 }
             }
@@ -210,6 +211,7 @@ class EVoteService
             if (!empty($stocks)) {
                 $result[] = [
                     'saId' => $subAccount->id,
+                    'saName' => $subAccount->name,
                     'idCardNum' => $idCardNum,
                     'stocks' => $stocks
                 ];

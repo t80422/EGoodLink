@@ -24,8 +24,13 @@ class EVoteController extends BaseApiController
     public function getUserPendingVotes($userId = null)
     {
         try {
-            if (!$userId) {
-                return $this->errorResponse('未提供用戶ID');
+            // 獲取當前登入的使用者
+            $currentUser = \Config\Services::auth()->getUser();
+            $currentUserId = $currentUser ? $currentUser->getId() : null;
+
+            // 檢查傳入的 userId 是否與當前使用者 ID 一致
+            if (!$userId || $userId != $currentUserId) {
+                return $this->errorResponse('用戶ID不一致或未提供用戶ID');
             }
 
             $result = $this->evoteSer->getUserPendingVotes($userId);
