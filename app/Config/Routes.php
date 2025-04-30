@@ -114,6 +114,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->put('/', 'StockholderGiftsController::updateInfo');
             $routes->get('index', 'StockholderGiftsController::index_backend'); // 列表
             $routes->get('export-votes/(:num)', 'StockholderGiftsController::exportVotes/$1'); // 匯出電投單
+            $routes->get('import', 'StockholderGiftsController::importStockholders'); // 匯入股東會資料
         });
 
         // 電子投票

@@ -222,17 +222,36 @@ class StockholderGiftsController extends BaseApiController
         }
     }
 
-    /**
-     * 匯出投票電投單為 Word 檔案
-     *
-     * @param int $sgId 股東會 ID
-     */
+    // 匯出投票電投單為 Word 檔案
     public function exportVotes($sgId)
     {
         try {
             return $this->voteStorageService->exportVotesToWord((int) $sgId);
         } catch (\Exception $e) {
             return $this->errorResponse('匯出投票電投單失敗', $e);
+        }
+    }
+
+    // 匯入股東會資料
+    public function importStockholders()
+    {
+        try {
+            // 執行匯入腳本
+            $scriptPath = APPPATH . 'Libraries/egoodlink_csv2insert.php';
+            
+            // 使用 PHP 的輸出緩衝來捕獲腳本輸出
+            ob_start();
+            include $scriptPath;
+            $output = ob_get_clean();
+            
+            // 檢查是否有錯誤訊息
+            if (strpos($output, '錯誤') !== false) {
+                throw new Exception($output);
+            }
+
+            return $this->successResponse('匯入完成');
+        } catch (Exception $e) {
+            return $this->errorResponse('匯入股東會資料錯誤: ' . $e->getMessage());
         }
     }
 }
