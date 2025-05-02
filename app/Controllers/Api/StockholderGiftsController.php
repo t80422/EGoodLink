@@ -9,15 +9,12 @@ use App\Models\StockholderGiftsModel;
 use Exception;
 use App\Libraries\VoteStorageService;
 
-/**
- * 股東會資訊
- */
+// 股東會資訊
 class StockholderGiftsController extends BaseApiController
 {
     protected $sgModel;
     protected $docModel;
     private $sgSer;
-
     private $voteStorageService;
 
     public function __construct()

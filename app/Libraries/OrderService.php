@@ -5,6 +5,7 @@ namespace App\Libraries;
 use App\Entities\Order;
 use App\Entities\StockholderGift;
 use App\Libraries\DocumentService;
+use App\Models\OrderModel;
 use App\Models\UserModel;
 use App\Models\SubAccountModel;
 use App\Models\StockholderGiftsModel;
@@ -16,6 +17,7 @@ class OrderService
     private $sgModel;
     private $docSer;
     private $voteStorage;
+    private $ordModel;
 
     public function __construct()
     {
@@ -24,6 +26,7 @@ class OrderService
         $this->sgModel   = new StockholderGiftsModel();
         $this->docSer    = new DocumentService();
         $this->voteStorage = new VoteStorageService();
+        $this->ordModel  = new OrderModel();
     }
 
     public function getConditions(): array
@@ -75,11 +78,20 @@ class OrderService
 
         foreach ($gifts as $sg) {
             foreach ($subAccounts as $sub) {
+                // 檢查是否已建立委託
+                $order=$this->ordModel->getBySubAccountIdAndStockholderGiftId($sub->sa_Id,$sg->sg_Id);
+                
+                // 如果已經有委託，則不需要檢查投票狀態
+                if ($order) {
+                    continue;
+                }
+
                 // 檢查投票狀態
                 $hasVoted = $this->voteStorage->hasVoteImg($sg->sg_Id, $sub->sa_Id);
 
                 // 取得所有文件組合的完成狀態
                 $docStatuses = $this->docSer->getDocCombinationStatuses($sub->sa_Id, $sg->sg_Id);
+
                 // 判斷是否至少有一組文件組合完全符合
                 $docComplete = false;
 

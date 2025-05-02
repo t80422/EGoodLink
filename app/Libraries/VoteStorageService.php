@@ -67,6 +67,7 @@ class VoteStorageService
 
         // 初始化 PHPWord
         $phpWord = new PhpWord();
+
         // 建立新分頁並設定窄邊界 (0.5 吋 = 720 twips)
         $section = $phpWord->addSection([
             'marginTop'    => 720,
@@ -91,14 +92,40 @@ class VoteStorageService
 
             foreach ($rows as $row) {
                 $table->addRow();
-                
+
                 foreach ($row as $path) {
                     $cell = $table->addCell(self::CELL_WIDTH);
-                    $cell->addImage($path, [
-                        'width' => self::IMAGE_WIDTH,
-                        'height' => self::IMAGE_HEIGHT,
-                        'alignment' => Jc::CENTER
-                    ]);
+
+                    // 獲取原始圖片尺寸以確保等比例縮放
+                    $imageInfo = getimagesize($path);
+                    if ($imageInfo) {
+                        $originalWidth = $imageInfo[0];
+                        $originalHeight = $imageInfo[1];
+                        $aspectRatio = $originalWidth / $originalHeight;
+
+                        // 計算等比例尺寸：以最大寬度為基準
+                        $newWidth = self::IMAGE_WIDTH;
+                        $newHeight = $newWidth / $aspectRatio;
+
+                        // 如果計算後的高度超過了最大高度，則以高度為基準重新計算
+                        if ($newHeight > self::IMAGE_HEIGHT) {
+                            $newHeight = self::IMAGE_HEIGHT;
+                            $newWidth = $newHeight * $aspectRatio;
+                        }
+
+                        $cell->addImage($path, [
+                            'width' => $newWidth,
+                            'height' => $newHeight,
+                            'alignment' => Jc::CENTER
+                        ]);
+                    } else {
+                        // 如果無法獲取圖片資訊，則使用預設尺寸
+                        $cell->addImage($path, [
+                            'width' => self::IMAGE_WIDTH,
+                            'height' => self::IMAGE_HEIGHT,
+                            'alignment' => Jc::CENTER
+                        ]);
+                    }
                 }
                 // 不足兩張時補空格
                 if (count($row) < 2) {
@@ -203,7 +230,7 @@ class VoteStorageService
         if (!is_dir($uploadPath) && !mkdir($uploadPath, 0755, true)) {
             throw new Exception('無法建立上傳目錄');
         }
-        
+
         if (!$file->move($uploadPath, $fileName)) {
             throw new Exception('檔案移動失敗');
         }

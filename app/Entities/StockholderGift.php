@@ -51,7 +51,7 @@ class StockholderGift extends Entity
         'stockPrice' => 'sg_StockPrice',
         'priceChange' => 'sg_PriceChange',
         'lastBuyDate' => 'sg_LastBuyDate',
-        'deadlineDate' => 'sg_DeadlineDate',
+        'deadlineDate' => 'sg_DeadlineDate', // 代領截止日
         'marketType' => 'sg_MarketType',
         'serviceAgent' => 'sg_ServiceAgent',
         'phone' => 'sg_Phone',
@@ -113,6 +113,7 @@ class StockholderGift extends Entity
             'stockPrice' => $this->stockPrice,
             'priceChange' => $this->priceChange,
             'dataSource' => $this->dataSource,
+            'LOA' => $this->LOA,
         ];
     }
 }

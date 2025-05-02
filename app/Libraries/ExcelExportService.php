@@ -29,54 +29,6 @@ class ExcelExportService
         }
     }
 
-    // /**
-    //  * 使用範本匯出出貨單至 Excel 檔案
-    //  *
-    //  * @param array  $data       由 ShipmentService 提供的匯出資料
-    //  * @param string $outputPath 匯出檔案儲存路徑（含檔名.xlsx）
-    //  * @throws \RuntimeException 無法寫入檔案時
-    //  */
-    // public function exportShipment(array $data, string $outputPath): void
-    // {
-    //     $sheet = $this->spreadsheet->getActiveSheet();
-
-    //     // 單筆資料填值（請根據範本中的實際儲存格位置調整）
-    //     $sheet->setCellValue('B2', $data['accountName']);        // 戶名
-    //     $sheet->setCellValue('B3', $data['recipientName']);      // 收件人
-    //     $sheet->setCellValue('B4', $data['recipientPhone']);     // 電話
-    //     $sheet->setCellValue('B5', $data['recipientAddress']);   // 地址
-    //     $sheet->setCellValue('B6', $data['memo']);               // 備註
-    //     $sheet->setCellValue('B7', $data['totalCount']);         // 總計件數
-
-    //     // 動態明細：假設從第10列開始
-    //     $startRow = 10;
-    //     $items = $data['items'] ?? [];
-    //     $count = count($items);
-    //     if ($count > 1) {
-    //         $sheet->insertNewRowBefore($startRow + 1, $count - 1);
-    //     }
-    //     foreach ($items as $idx => $item) {
-    //         $row = $startRow + $idx;
-    //         $sheet->setCellValue("A{$row}", $item['productName']);
-    //         $sheet->setCellValue("B{$row}", $item['qty']);
-    //         $sheet->setCellValue("C{$row}", $item['stock']);
-    //     }
-
-    //     // 確保目錄存在
-    //     $dir = dirname($outputPath);
-    //     if (! is_dir($dir) && ! mkdir($dir, 0755, true) && ! is_dir($dir)) {
-    //         throw new \RuntimeException("無法建立匯出目錄：{$dir}");
-    //     }
-
-    //     // 寫檔
-    //     try {
-    //         $writer = IOFactory::createWriter($this->spreadsheet, 'Xlsx');
-    //         $writer->save($outputPath);
-    //     } catch (\Exception $e) {
-    //         throw new \RuntimeException('匯出 Excel 檔案失敗：' . $e->getMessage(), 0, $e);
-    //     }
-    // }
-
     /**
      * 產生 Excel 檔案二進位內容並回傳，用於直接下載
      *

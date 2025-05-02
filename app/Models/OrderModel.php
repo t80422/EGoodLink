@@ -469,6 +469,7 @@ class OrderModel extends Model
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
             ->where('o.o_sg_Id', $sgId)
+            ->orderBy('sa.sa_IdCardNum', 'ASC')
             ->get()
             ->getResultArray();
     }
@@ -562,4 +563,18 @@ class OrderModel extends Model
         return $success;
     }
 
+    /**
+     * 根據子帳號 ID 和股東會 ID 取得訂單
+     *
+     * @param int $saId 子帳號 ID
+     * @param int $sgId 股東會 ID
+     * @return Order|null 訂單實體或 null
+     */
+    public function getBySubAccountIdAndStockholderGiftId(int $saId, int $sgId): ?Order
+    {
+        return $this->where([
+            'o_sa_Id' => $saId,
+            'o_sg_Id' => $sgId
+        ])->first();
+    }
 }

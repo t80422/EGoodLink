@@ -87,6 +87,15 @@ class MOPSScraperService
         $voteEndDate = $this->convertRocDateToGregorian($endRocDate)->format('Y-m-d');
       }
 
+      // 代領截止日
+      $deadlineDate = '';
+
+      if (!empty($voteEndDate)) {
+        $deadlineDateTime = new DateTime($voteEndDate);
+        $deadlineDateTime->modify('+1 day');
+        $deadlineDate = $deadlineDateTime->format('Y-m-d');
+      }
+
       return [
         'meetingType' => $meetingType,
         'meetingDate' => $meetingDate,
@@ -96,6 +105,7 @@ class MOPSScraperService
         'giftName' => $giftName,
         'votingDateStart' => $voteStartDate,
         'votingDateEnd' => $voteEndDate,
+        'deadlineDate'=>$deadlineDate
       ];
     } catch (Exception $e) {
       throw $e;
