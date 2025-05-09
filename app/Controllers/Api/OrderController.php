@@ -142,6 +142,9 @@ class OrderController extends BaseApiController
     public function confirmAllOrder()
     {
         try {
+            // 設定記憶體限制
+            // ini_set('memory_limit', '512M');
+
             $data = $this->orderSer->confirmAllOrder();
 
             return $this->successResponse('', $data);
@@ -220,7 +223,7 @@ class OrderController extends BaseApiController
                 return $this->errorResponse('請提供訂單 ID 陣列');
             }
 
-            if(!$this->ordModel->batchSetSelfPickup($orderIds)) {
+            if (!$this->ordModel->batchSetSelfPickup($orderIds)) {
                 return $this->errorResponse('無法更新訂單狀態');
             }
 

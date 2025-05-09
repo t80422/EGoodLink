@@ -19,12 +19,12 @@ class VoteStorageService
     /**
      * 表格單元格寬度 (twips)
      */
-    private const CELL_WIDTH = 4500;
+    private const CELL_WIDTH = 5500;
 
     /**
      * 圖片寬度 (px)
      */
-    private const IMAGE_WIDTH = 300;
+    private const IMAGE_WIDTH = 1000;
 
     /**
      * 圖片高度 (px)
