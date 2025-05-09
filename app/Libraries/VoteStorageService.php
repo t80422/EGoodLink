@@ -15,21 +15,24 @@ class VoteStorageService
      * 投票圖片儲存目錄
      */
     private const UPLOAD_DIR = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . 'votes' . DIRECTORY_SEPARATOR;
-
     /**
      * 表格單元格寬度 (twips)
      */
-    private const CELL_WIDTH = 5500;
+    private const CELL_WIDTH = 6600;
 
     /**
-     * 圖片寬度 (px)
+     * 表格單元格高度 (twips)
      */
-    private const IMAGE_WIDTH = 1000;
+    private const CELL_HEIGHT = 2850;
+    /**
+     * 圖片與單元格的邊距比例（1 表示圖片可填滿單元格的 100%）
+     */
+    private const IMAGE_CELL_RATIO = 1;
 
     /**
-     * 圖片高度 (px)
+     * twips 到像素的轉換比例 (1 twip = 0.0667 pixels)
      */
-    private const IMAGE_HEIGHT = 175;
+    private const TWIPS_TO_PX = 0.0667;
 
     protected $orderModel;
 
@@ -66,14 +69,12 @@ class VoteStorageService
         }
 
         // 初始化 PHPWord
-        $phpWord = new PhpWord();
-
-        // 建立新分頁並設定窄邊界 (0.5 吋 = 720 twips)
+        $phpWord = new PhpWord(); // 建立新分頁並設定窄邊界 (0.5 厘米 ≈ 284 twips)
         $section = $phpWord->addSection([
-            'marginTop'    => 720,
-            'marginBottom' => 720,
-            'marginLeft'   => 720,
-            'marginRight'  => 720,
+            'marginTop'    => 284,
+            'marginBottom' => 284,
+            'marginLeft'   => 284,
+            'marginRight'  => 284,
         ]);
 
         // 分組每 8 張圖片，並以 2 欄 x 4 列的表格方式排版
@@ -85,51 +86,68 @@ class VoteStorageService
                 $section->addPageBreak();
             }
 
-            $table = $section->addTable();
+            // 添加表格並設定表格寬度和居中對齊
+            $table = $section->addTable([
+                'width' => 100,
+                'unit' => 'pct',
+                'alignment' => 'center'
+            ]);
 
             // 每行 2 張圖片
             $rows = array_chunk($chunk, 2);
-
             foreach ($rows as $row) {
-                $table->addRow();
+                // 添加指定高度的行
+                $table->addRow(self::CELL_HEIGHT);
 
                 foreach ($row as $path) {
-                    $cell = $table->addCell(self::CELL_WIDTH);
+                    // 設定單元格寬度和垂直置中
+                    $cell = $table->addCell(self::CELL_WIDTH, [
+                        'valign' => 'center'
+                    ]);
+                    $imageInfo = getimagesize($path); // 獲取原始圖片尺寸以確保等比例縮放
 
-                    // 獲取原始圖片尺寸以確保等比例縮放
-                    $imageInfo = getimagesize($path);
                     if ($imageInfo) {
                         $originalWidth = $imageInfo[0];
                         $originalHeight = $imageInfo[1];
-                        $aspectRatio = $originalWidth / $originalHeight;
+                        $aspectRatio = $originalWidth / $originalHeight; // 定義單元格的實際工作區域（考慮內邊距）
+                        // 將 twips 轉換為像素
+                        $cellWidthPx = self::CELL_WIDTH * self::TWIPS_TO_PX;
+                        $cellHeightPx = self::CELL_HEIGHT * self::TWIPS_TO_PX;
+
+                        // 保留一些邊距，設置為單元格寬度和高度的比例
+                        $maxWidthPx = $cellWidthPx * self::IMAGE_CELL_RATIO;
+                        $maxHeightPx = $cellHeightPx * self::IMAGE_CELL_RATIO;
 
                         // 計算等比例尺寸：以最大寬度為基準
-                        $newWidth = self::IMAGE_WIDTH;
+                        $newWidth = $maxWidthPx;
                         $newHeight = $newWidth / $aspectRatio;
 
                         // 如果計算後的高度超過了最大高度，則以高度為基準重新計算
-                        if ($newHeight > self::IMAGE_HEIGHT) {
-                            $newHeight = self::IMAGE_HEIGHT;
+                        if ($newHeight > $maxHeightPx) {
+                            $newHeight = $maxHeightPx;
                             $newWidth = $newHeight * $aspectRatio;
-                        }
-
+                        }                        
                         $cell->addImage($path, [
                             'width' => $newWidth,
                             'height' => $newHeight,
-                            'alignment' => Jc::CENTER
+                            'alignment' => Jc::CENTER,
+                            'top' => -120,    // 設定圖片上方的邊距（單位：像素）
                         ]);
                     } else {
-                        // 如果無法獲取圖片資訊，則使用預設尺寸
-                        $cell->addImage($path, [
-                            'width' => self::IMAGE_WIDTH,
-                            'height' => self::IMAGE_HEIGHT,
-                            'alignment' => Jc::CENTER
+                        // 如果無法獲取圖片資訊，則使用單元格尺寸的 80% 作為預設尺寸
+                        $defaultWidth = self::CELL_WIDTH * self::TWIPS_TO_PX * 0.8;
+                        $defaultHeight = self::CELL_HEIGHT * self::TWIPS_TO_PX * 0.8;                        $cell->addImage($path, [
+                            'width' => $defaultWidth,
+                            'height' => $defaultHeight,
+                            'alignment' => Jc::CENTER,
+                            'marginTop' => 20,    // 設定圖片上方的邊距（單位：像素）
                         ]);
                     }
-                }
-                // 不足兩張時補空格
+                }                // 不足兩張時補空格，並保持相同的高度設定
                 if (count($row) < 2) {
-                    $table->addCell(self::CELL_WIDTH);
+                    $table->addCell(self::CELL_WIDTH, [
+                        'valign' => 'center'
+                    ]);
                 }
             }
         }
