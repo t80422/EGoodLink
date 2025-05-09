@@ -19,6 +19,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         $routes->post('request-reset', 'AuthController::requestPasswordReset'); // 忘記密碼
         $routes->post('reset-password/(:segment)', 'AuthController::resetPassword/$1'); // 重設密碼
         $routes->get('verify-email/(:segment)', 'AuthController::verifyEmail/$1');
+        $routes->post('refresh-token', 'AuthController::refreshToken'); // 刷新 JWT Token
     });
 
     // 管理端路由
@@ -125,7 +126,10 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         // 訂單管理
         $routes->group('orders', static function ($routes) {
             $routes->get('/', 'OrderController::index_confirmLOA'); // 委託書確認列表
+            $routes->get('index', 'OrderController::index_admin'); // 列表
             $routes->post('/', 'OrderController::submit'); // 委託書確認送出
+            $routes->put('/', 'OrderController::selfPickup'); // 自行領取
+            $routes->delete('(:num)', 'OrderController::delete/$1'); // 刪除
         });
     });
 
@@ -161,6 +165,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('detail', 'OrderController::detail');
             $routes->get('conditions', 'OrderController::getConditions');
             $routes->get('confirm', 'OrderController::confirmOrder'); // 確認委託
+            $routes->get('confirm-all', 'OrderController::confirmAllOrder'); // 確認全部委託
             $routes->post('submit', 'OrderController::submitOrder'); // 送出委託
             $routes->post('upload', 'OrderController::uploadVoteImg'); // 上傳電投圖
             $routes->put('(:num)', 'OrderController::edit/$1');
@@ -191,6 +196,4 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->get('locations', 'LocationController::index'); // 據點列表
     $routes->get('stockOpions', 'StockholderGiftsController::getSGOptions'); // 股東會選項
     $routes->get('productOptions/(:num)', 'ProductController::getProductOptions/$1'); // 紀念品選項
-
-    $routes->get('mops', 'MOPSController::fetchRSS'); // 測試用 淘汰
 });

@@ -38,6 +38,19 @@ class OrderController extends BaseApiController
         }
     }
 
+    // 列表-後台
+    public function index_admin()
+    {
+        try {
+            $params = $this->request->getGet();
+            $result = $this->ordModel->getList_admin($params);
+
+            return $this->successResponse('', $result);
+        } catch (Exception $e) {
+            return $this->errorResponse('取得列表時發生錯誤', $e);
+        }
+    }
+
     // 詳細
     public function detail()
     {
@@ -125,6 +138,18 @@ class OrderController extends BaseApiController
         }
     }
 
+    // 確認全部委託
+    public function confirmAllOrder()
+    {
+        try {
+            $data = $this->orderSer->confirmAllOrder();
+
+            return $this->successResponse('', $data);
+        } catch (Exception $e) {
+            return $this->errorResponse('確認全部委託時發生錯誤', $e);
+        }
+    }
+
     // 送出委託
     public function submitOrder()
     {
@@ -182,6 +207,26 @@ class OrderController extends BaseApiController
             return $this->successResponse();
         } catch (Exception $e) {
             return $this->errorResponse('送出時發生錯誤', $e);
+        }
+    }
+
+    // 自行領取
+    public function selfPickup()
+    {
+        try {
+            $orderIds = $this->request->getVar('orderIds');
+
+            if (empty($orderIds) || !is_array($orderIds)) {
+                return $this->errorResponse('請提供訂單 ID 陣列');
+            }
+
+            if(!$this->ordModel->batchSetSelfPickup($orderIds)) {
+                return $this->errorResponse('無法更新訂單狀態');
+            }
+
+            return $this->successResponse();
+        } catch (Exception $e) {
+            return $this->errorResponse('自行領取時發生錯誤', $e);
         }
     }
 }

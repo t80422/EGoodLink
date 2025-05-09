@@ -9,6 +9,7 @@ use App\Models\OrderModel;
 use App\Models\UserModel;
 use App\Models\SubAccountModel;
 use App\Models\StockholderGiftsModel;
+use Config\Services;
 
 class OrderService
 {
@@ -18,6 +19,7 @@ class OrderService
     private $docSer;
     private $voteStorage;
     private $ordModel;
+    private $authSer;
 
     public function __construct()
     {
@@ -27,6 +29,7 @@ class OrderService
         $this->docSer    = new DocumentService();
         $this->voteStorage = new VoteStorageService();
         $this->ordModel  = new OrderModel();
+        $this->authSer   = Services::auth();
     }
 
     public function getConditions(): array
@@ -79,8 +82,8 @@ class OrderService
         foreach ($gifts as $sg) {
             foreach ($subAccounts as $sub) {
                 // 檢查是否已建立委託
-                $order=$this->ordModel->getBySubAccountIdAndStockholderGiftId($sub->sa_Id,$sg->sg_Id);
-                
+                $order = $this->ordModel->getBySubAccountIdAndStockholderGiftId($sub->sa_Id, $sg->sg_Id);
+
                 // 如果已經有委託，則不需要檢查投票狀態
                 if ($order) {
                     continue;
@@ -99,7 +102,7 @@ class OrderService
                     $allOk = true;
 
                     foreach ($statuses as $status) {
-                        if($status['docName'] == '不需繳交'){
+                        if ($status['docName'] == '不需繳交') {
                             $allOk = true;
                             break;
                         }
@@ -136,6 +139,22 @@ class OrderService
         }
 
         return ['valid' => $valid, 'invalid' => $invalid];
+    }
+
+    /**
+     * 確認委託
+     *
+     * @return array
+     */
+    public function confirmAllOrder()
+    {
+        // 取得所有股東會id
+        $stockholderGifts=$this->sgModel->getByYear(date('Y'));
+        $sgIds= array_map(fn($sg) => $sg->id, $stockholderGifts);
+        
+        $userId = $this->authSer->getUser()->id;
+
+        return $this->checkStockholderStatus($sgIds, $userId);
     }
 
     /**

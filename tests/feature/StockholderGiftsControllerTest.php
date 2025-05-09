@@ -16,7 +16,6 @@ class StockholderGiftsControllerTest extends CIUnitTestCase
     use FeatureTestTrait;
     use DatabaseTestTrait;
 
-    protected $migrate = true;
     protected $seed = [
         UserSeeder::class,
         StockholderGiftsSeeder::class,
@@ -24,7 +23,6 @@ class StockholderGiftsControllerTest extends CIUnitTestCase
         DocumentCombinationsSeeder::class,
         ProductsSeeder::class,
     ];
-    protected $basePath = ROOTPATH . 'tests/_support/Database/';
 
     protected function setUp(): void
     {

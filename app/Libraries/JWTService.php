@@ -11,7 +11,7 @@ class JWTService
     private $key;
 
     // Token 過期時間
-    private  $expiration = 1 * 60 * 60;
+    private  $expiration = 1 * 60 * 60; 
 
     public function __construct()
     {
@@ -63,11 +63,24 @@ class JWTService
     public function refreshToken($token)
     {
         try {
-            $decoded = JWT::decode($token, new Key($this->key, 'HS256'));
+            // 直接從 Token 中提取數據，而不驗證過期時間
+            $tokenParts = explode('.', $token);
+            if (count($tokenParts) != 3) {
+                throw new Exception('令牌格式無效');
+            }
+            
+            // 解碼 payload 部分
+            $payload = json_decode(base64_decode($tokenParts[1]));
+            if (!$payload || !isset($payload->user->id) || !isset($payload->user->role)) {
+                throw new Exception('令牌內容無效');
+            }
+            
             $userData = [
-                'u_Id' => $decoded->user->id,
-                'u_r_Id' => $decoded->user->role
+                'id' => $payload->user->id,
+                'roleId' => $payload->user->role
             ];
+            
+            // 生成新的 Token
             return $this->createToken($userData);
         } catch (\Exception $e) {
             throw new Exception('刷新令牌失敗: ' . $e->getMessage());

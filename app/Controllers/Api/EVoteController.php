@@ -51,7 +51,7 @@ class EVoteController extends BaseApiController
             if (!$img || !$img->isValid()) {
                 return $this->errorResponse('請選擇要上傳的圖片');
             }
-
+            
             $this->uploadSer->uploadFileForWritable($img,self::UPLOAD_DIR,$img->getName());
 
             return $this->successResponse();

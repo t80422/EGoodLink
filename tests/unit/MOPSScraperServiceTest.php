@@ -29,7 +29,7 @@ class MOPSScraperServiceTest extends TestCase
         $this->assertEquals(
             date('Y-m-d', strtotime($result['votingDateEnd'] . ' +1 day')),
             $result['deadlineDate'],
-            'Deadline date should be one day after voting end date'
+            '代領截止日必須比電投截止日多一天'
         );
     }
 }

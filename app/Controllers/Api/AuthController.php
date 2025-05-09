@@ -3,6 +3,7 @@
 namespace App\Controllers\Api;
 
 use App\Libraries\AuthService;
+use App\Libraries\JWTService;
 use Exception;
 use App\Models\UserModel;
 // 認證
@@ -10,11 +11,13 @@ class AuthController extends BaseApiController
 {
     private $authSer;
     private $userModel;
+    private $jwtSer;
 
     public function __construct()
     {
         $this->authSer = new AuthService();
         $this->userModel = new UserModel();
+        $this->jwtSer = new JWTService();
     }
 
     // 登入
@@ -254,4 +257,30 @@ class AuthController extends BaseApiController
             return $this->errorResponse('更新角色功能權限失敗', $e);
         }
     }
+
+    // 刷新 JWT Token
+    public function refreshToken()
+    {
+        try {
+            // 從請求頭中獲取 Authorization 標頭
+            $authHeader = $this->request->getHeaderLine('Authorization');
+            
+            // 檢查是否提供了有效的 Bearer Token
+            if (empty($authHeader) || !preg_match('/Bearer\s+(.*)$/i', $authHeader, $matches)) {
+                return $this->errorResponse('未提供令牌');
+            }
+            
+            $token = $matches[1];
+            
+            // 使用 JWTService 刷新令牌
+            $newToken = $this->jwtSer->refreshToken($token);
+            
+            return $this->successResponse('令牌已更新', [
+                'token' => $newToken
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse('刷新令牌失敗', $e);
+        }
+    }
+    
 }

@@ -22,12 +22,59 @@ class OrderModel extends Model
         'o_has_LOA'
     ];
 
-    public const STATUS = [
-        0 => '缺件',
-        1 => '逾期',
-        2 => '待出貨',
-        3 => '出貨'
-    ];
+    // 使用 Order 實體中定義的狀態常數
+    public const STATUS = Order::STATUS_NAMES;
+
+    /**
+     * 建立基礎查詢（共用）
+     * 
+     * @return \CodeIgniter\Database\BaseBuilder
+     */
+    protected function createBaseQuery()
+    {
+        return $this->builder('orders o')
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->join('users u', 'u.u_Id = sa.sa_u_Id');
+    }
+
+    /**
+     * 應用通用過濾條件
+     * 
+     * @param \CodeIgniter\Database\BaseBuilder $builder 查詢生成器
+     * @param array $params 過濾參數
+     * @return \CodeIgniter\Database\BaseBuilder
+     */
+    protected function applyCommonFilters($builder, array $params)
+    {
+        // 年分
+        if (!empty($params['year'])) {
+            $startDate = $params['year'] . '-01-01';
+            $endDate = $params['year'] . '-12-31';
+            $builder->where('sg_MeetingDate >=', $startDate)
+                ->where('sg_MeetingDate <=', $endDate);
+        }
+
+        // 股票/關鍵字搜尋
+        if (!empty($params['keyword'])) {
+            $builder->groupStart()
+                ->like('sg.sg_StockName', $params['keyword'])
+                ->orLike('sg.sg_StockCode', $params['keyword'])
+                ->orLike('u.u_Name', $params['keyword'])
+                ->orLike('sa.sa_Name', $params['keyword'])
+                ->groupEnd();
+        }
+
+        // 股票
+        if (!empty($params['stock'])) {
+            $builder->groupStart()
+                ->like('sg.sg_StockCode', $params['stock'])
+                ->orLike('sg.sg_StockName', $params['stock'])
+                ->groupEnd();
+        }
+
+        return $builder;
+    }
 
     /**
      * 取得列表
@@ -37,7 +84,7 @@ class OrderModel extends Model
      */
     public function getList($params = []): array
     {
-        $builder = $this->builder('orders o')
+        $builder = $this->createBaseQuery()
             ->select('
                 o.o_Id,
                 o.o_sg_Id,
@@ -50,19 +97,10 @@ class OrderModel extends Model
                 o.o_Memo,
                 s.s_Number
             ')
-            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
-            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->join('shipments s', 's.s_Id = o.o_s_Id', 'left')
-            ->join('users u', 'u.u_Id = sa.sa_u_Id')
             ->where('u.u_Id', $params['userId']);
 
-        // 年分
-        if (!empty($params['year'])) {
-            $startDate = $params['year'] . '-01-01';
-            $endDate = $params['year'] . '-12-31';
-            $builder->where('sg_MeetingDate >=', $startDate)
-                ->where('sg_MeetingDate <=', $endDate);
-        }
+        $builder = $this->applyCommonFilters($builder, $params);
 
         // 狀態
         if (!empty($params['status'])) {
@@ -93,14 +131,6 @@ class OrderModel extends Model
         // 市場別
         if (!empty($params['marketType'])) {
             $builder->where('sg_MarketType', $params['marketType']);
-        }
-
-        // 關鍵字
-        if (!empty($params['keyword'])) {
-            $builder->groupStart()
-                ->like('sg_StockName', $params['keyword'])
-                ->orLike('sg_StockCode', $params['keyword'])
-                ->groupEnd();
         }
 
         // 分頁
@@ -165,7 +195,7 @@ class OrderModel extends Model
                 'meetingDate' => $order['sg_MeetingDate'],
                 'meetingType' => StockholderGift::CODE_TABLES['meetingType'][$order['sg_MeetingType']] ?? "",
                 'name' => $order['sa_Name'],
-                'status' => self::STATUS[$order['o_Status']],
+                'status' => Order::STATUS_NAMES[$order['o_Status']],
                 'memo' => $order['o_Memo'],
                 'shipmentNumber' => $order['s_Number'],
                 'docCombine' => isset($docMap[$sgId]) ? array_values($docMap[$sgId]) : []
@@ -178,6 +208,34 @@ class OrderModel extends Model
             'page' => $page,
             'totalPages' => ceil($total / $limit),
             'items' => $processOrders
+        ];
+    }
+
+    public function getList_admin($params = [])
+    {
+        $builder = $this->createBaseQuery()
+            ->select('
+                o.o_Id orderId,
+                o.o_Status status,
+                sg.sg_StockCode stockCode,
+                sg.sg_StockName stockName,
+                u.u_Name userName,
+                sa.sa_Name subAccountName
+            ');
+
+        $builder = $this->applyCommonFilters($builder, $params);
+
+        $total = $builder->countAllResults(false);
+        $items = $builder->get()->getResultArray();
+
+        // 格式化狀態顯示
+        foreach ($items as &$item) {
+            $item['status'] = Order::STATUS_NAMES[$item['status']];
+        }
+
+        return [
+            'total' => $total,
+            'items' => $items
         ];
     }
 
@@ -481,7 +539,7 @@ class OrderModel extends Model
      */
     public function getLOAOrders($params): array
     {
-        $builder = $this->builder('orders o')
+        $builder = $this->createBaseQuery()
             ->select('
                 o.o_Id orderId,
                 sg.sg_StockCode stockCode,
@@ -490,27 +548,9 @@ class OrderModel extends Model
                 sa.sa_Name as subAccountName,
                 o.o_has_LOA as hasLOA
             ')
-            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
-            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
-            ->join('users u', 'u.u_Id = sa.sa_u_Id')
             ->where('sg.sg_LOA', true);
 
-        // 年分
-        if (!empty($params['year'])) {
-            $startDate = $params['year'] . '-01-01';
-            $endDate = $params['year'] . '-12-31';
-            $builder->where('sg_MeetingDate >=', $startDate)
-                ->where('sg_MeetingDate <=', $endDate);
-        }
-
-        // 關鍵字
-        if (!empty($params['keyword'])) {
-            $builder->groupStart()
-                ->like('sg_StockName', $params['keyword'])
-                ->orLike('sg_StockCode', $params['keyword'])
-                ->orLike('sa.sa_Name', $params['keyword'])
-                ->groupEnd();
-        }
+        $builder = $this->applyCommonFilters($builder, $params);
 
         // 分頁
         $page = empty($params['page']) ? 1 : $params['page'];
@@ -576,5 +616,18 @@ class OrderModel extends Model
             'o_sa_Id' => $saId,
             'o_sg_Id' => $sgId
         ])->first();
+    }
+
+    /**
+     * 批次設定為自行出貨
+     *
+     * @param array $orderIds 訂單 ID 陣列
+     * @return bool 是否成功
+     */
+    public function batchSetSelfPickup(array $orderIds)
+    {
+        return $this->whereIn('o_Id', $orderIds)
+            ->set('o_Status', Order::STATUS_SELF_PICKUP)
+            ->update();
     }
 }
