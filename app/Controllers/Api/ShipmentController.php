@@ -3,6 +3,7 @@
 namespace App\Controllers\Api;
 
 use App\Libraries\ShipmentService;
+use App\Models\StockholderGiftsModel;
 use Config\Services;
 use Exception;
 
@@ -10,11 +11,13 @@ class ShipmentController extends BaseApiController
 {
     private $shipmentSer;
     private $authSer;
+    private $sgModel;
 
     public function __construct()
     {
         $this->shipmentSer = new ShipmentService();
         $this->authSer = Services::auth();
+        $this->sgModel = new StockholderGiftsModel();
     }
 
     // 新增
@@ -41,6 +44,19 @@ class ShipmentController extends BaseApiController
             return $this->successResponse('', $result);
         } catch (Exception $e) {
             return $this->errorResponse('取得列表時發生錯誤', $e);
+        }
+    }
+
+    // 取得股東會列表
+    public function getStockList()
+    {
+        try {
+            $params = $this->request->getGet();
+            $result = $this->sgModel->getStockWithPendingOrders($params);
+
+            return $this->successResponse('', $result);
+        } catch (Exception $e) {
+            return $this->errorResponse('取得股東會列表時發生錯誤', $e);
         }
     }
 
@@ -86,7 +102,8 @@ class ShipmentController extends BaseApiController
     {
         try {
             $params = $this->request->getGet();
-            $result = $this->shipmentSer->getShippableUsers($params);
+            $sgIds=$this->request->getVar();
+            $result = $this->shipmentSer->getShippableUsers($params,$sgIds);
 
             return $this->successResponse('', $result);
         } catch (Exception $e) {

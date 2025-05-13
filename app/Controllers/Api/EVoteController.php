@@ -51,8 +51,18 @@ class EVoteController extends BaseApiController
             if (!$img || !$img->isValid()) {
                 return $this->errorResponse('請選擇要上傳的圖片');
             }
+
+            $fileName = $img->getName();
+            $parts = explode('_', $fileName);
             
-            $this->uploadSer->uploadFileForWritable($img,self::UPLOAD_DIR,$img->getName());
+            if (isset($parts[1])) {
+                $stockCode = pathinfo($parts[1], PATHINFO_FILENAME);
+            } else {
+                $stockCode = 'default';
+            }
+
+            $dir = self::UPLOAD_DIR . '/' . $stockCode;
+            $this->uploadSer->uploadFileForWritable($img,$dir,$img->getName());
 
             return $this->successResponse();
         } catch (Exception $e) {

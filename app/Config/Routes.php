@@ -96,6 +96,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('orders', 'ShipmentController::getShippableUsers'); // 取得可出貨會員列表
             $routes->get('order-summary/(:num)', 'ShipmentController::getOrderSummary/$1'); // 取得用戶的委託紀念品統計
             $routes->get('export/(:num)', 'ShipmentController::export/$1'); // 匯出
+            $routes->get('stock-list', 'ShipmentController::getStockList'); // 取得股東會列表
             $routes->post('/', 'ShipmentController::create');
             $routes->put('(:num)', 'ShipmentController::edit/$1');
             $routes->delete('(:num)', 'ShipmentController::delete/$1');

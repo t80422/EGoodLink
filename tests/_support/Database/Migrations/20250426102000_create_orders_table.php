@@ -26,10 +26,29 @@ class CreateOrdersTable extends Migration
                 'constraint' => 11,
                 'unsigned'   => true,
                 'null'       => false,
-            ],
+            ],            
             'o_has_LOA' => [
                 'type' => 'boolean',
                 'default' => false,
+            ],
+            'o_Status' => [
+                'type' => 'INT',
+                'constraint' => 1,
+                'default' => 1,
+            ],
+            'o_s_Id' => [
+                'type' => 'INT',
+                'constraint' => 11,
+                'unsigned' => true,
+                'null' => true,
+            ],
+            'o_Date' => [
+                'type' => 'DATE',
+                'null' => true,
+            ],
+            'o_Memo' => [
+                'type' => 'TEXT',
+                'null' => true,
             ],
         ]);
         $this->forge->addKey('o_Id', true);

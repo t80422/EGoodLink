@@ -81,6 +81,11 @@ class OrderService
 
         foreach ($gifts as $sg) {
             foreach ($subAccounts as $sub) {
+                // 檢查是否檢查是否超過代領截止日
+                if ($sg->sg_Deadline && $sg->sg_Deadline < date('Y-m-d')) {
+                    continue;
+                }
+
                 // 檢查是否已建立委託
                 $order = $this->ordModel->getBySubAccountIdAndStockholderGiftId($sub->sa_Id, $sg->sg_Id);
 
@@ -149,9 +154,9 @@ class OrderService
     public function confirmAllOrder()
     {
         // 取得所有股東會id
-        $stockholderGifts=$this->sgModel->getByYear(date('Y'));
-        $sgIds= array_map(fn($sg) => $sg->id, $stockholderGifts);
-        
+        $stockholderGifts = $this->sgModel->getOrderable();
+        $sgIds = array_map(fn($sg) => $sg->id, $stockholderGifts);
+
         $userId = $this->authSer->getUser()->id;
 
         return $this->checkStockholderStatus($sgIds, $userId);

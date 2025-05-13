@@ -3,6 +3,7 @@
 namespace App\Libraries;
 
 use App\Models\OrderModel;
+use App\Models\StockholderGiftsModel;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\SimpleType\Jc;
@@ -35,10 +36,12 @@ class VoteStorageService
     private const TWIPS_TO_PX = 0.0667;
 
     protected $orderModel;
+    private $sgModel;
 
     public function __construct()
     {
         $this->orderModel = new OrderModel();
+        $this->sgModel = new StockholderGiftsModel();
     }
 
     /**
@@ -54,15 +57,17 @@ class VoteStorageService
         }
 
         // 從模型取得子帳號ID列表
-        $entries = $this->orderModel->getSaIdsBySgId($sgId);
-
-        if (empty($entries)) {
+        $idCardNums = $this->orderModel->getIdCardNumsBySgId($sgId);
+        
+        if (empty($idCardNums)) {
             throw new Exception('找不到對應的委託資料');
         }
 
         // 生成對應的檔名與路徑
-        $fileNames = $this->generateFileNamesFromEntries($entries, $sgId);
-        $filePaths = $this->getExistingFilePaths($fileNames);
+        $stock = $this->sgModel->find($sgId);
+        $stockCode = $stock->stockCode;
+        $fileNames = $this->generateFileNames($idCardNums, $stockCode);
+        $filePaths = $this->getExistingFilePaths($stockCode, $fileNames);
 
         if (empty($filePaths)) {
             throw new Exception('未找到任何投票圖片');
@@ -126,7 +131,7 @@ class VoteStorageService
                         if ($newHeight > $maxHeightPx) {
                             $newHeight = $maxHeightPx;
                             $newWidth = $newHeight * $aspectRatio;
-                        }                        
+                        }
                         $cell->addImage($path, [
                             'width' => $newWidth,
                             'height' => $newHeight,
@@ -136,7 +141,8 @@ class VoteStorageService
                     } else {
                         // 如果無法獲取圖片資訊，則使用單元格尺寸的 80% 作為預設尺寸
                         $defaultWidth = self::CELL_WIDTH * self::TWIPS_TO_PX * 0.8;
-                        $defaultHeight = self::CELL_HEIGHT * self::TWIPS_TO_PX * 0.8;                        $cell->addImage($path, [
+                        $defaultHeight = self::CELL_HEIGHT * self::TWIPS_TO_PX * 0.8;
+                        $cell->addImage($path, [
                             'width' => $defaultWidth,
                             'height' => $defaultHeight,
                             'alignment' => Jc::CENTER,
@@ -170,39 +176,42 @@ class VoteStorageService
     }
 
     /**
-     * 生成檔名：{sgId}_{saId}.jpg
+     * 生成檔名：身分證字號_股號.jpg
      */
-    public function generateFileName(int $sgId, int $saId): string
+    public function generateFileName(string $idCardNum, string $stockCode): string
     {
-        return sprintf('%s_%s.jpg', $sgId, $saId);
+        return sprintf('%s_%s.jpg', $idCardNum, $stockCode);
     }
 
     /**
      * 批次生成檔名陣列
-     * @param array $entries 每筆 entry 包含 saId
-     * @param int $sgId 股東會ID
+     * @param array $idCardNums 身分證字號列表
+     * @param string $stockCode 股號
      * @return string[]
      */
-    public function generateFileNamesFromEntries(array $entries, int $sgId): array
+    public function generateFileNames(array $idCardNums, string $stockCode): array
     {
-        return array_map(function ($item) use ($sgId) {
+        return array_map(function ($item) use ($stockCode) {
             return $this->generateFileName(
-                $sgId,
-                $item['saId']
+                $item['idCardNum'],
+                $stockCode
             );
-        }, $entries);
+        }, $idCardNums);
     }
 
     /**
      * 取得存在的檔案路徑列表
+     * @param string $stockCode 股號
      * @param string[] $fileNames
      * @return string[]
      */
-    public function getExistingFilePaths(array $fileNames): array
+    public function getExistingFilePaths(string $stockCode, array $fileNames): array
     {
         $paths = [];
+
         foreach ($fileNames as $name) {
-            $file = self::UPLOAD_DIR . $name;
+            $file = self::UPLOAD_DIR . $stockCode . DIRECTORY_SEPARATOR . $name;
+
             if (file_exists($file)) {
                 $paths[] = $file;
             }
@@ -212,14 +221,14 @@ class VoteStorageService
 
     /**
      * 檢查投票圖片檔案是否存在
-     * @param int $sgId 股東會ID
-     * @param int $saId 子帳號ID
+     * @param int $idCardNum 身分證字號
+     * @param int $stockCode 股號
      * @return bool
      */
-    public function hasVoteImg(int $sgId, int $saId): bool
+    public function hasVoteImg(int $idCardNum, int $stockCode): bool
     {
-        $fileName = $this->generateFileName($sgId, $saId);
-        $file = self::UPLOAD_DIR . $fileName;
+        $fileName = $this->generateFileName($idCardNum, $stockCode);
+        $file = self::UPLOAD_DIR  . $stockCode . DIRECTORY_SEPARATOR . $fileName;
         return file_exists($file);
     }
 
@@ -232,18 +241,14 @@ class VoteStorageService
      * @return bool
      * @throws Exception
      */
-    public function storeVoteImg(int $sgId, int $saId, UploadedFile $file): bool
+    public function storeVoteImg(string $idCardNum, string $stockCode, UploadedFile $file): bool
     {
-        if ($sgId <= 0 || $saId <= 0) {
-            throw new Exception('參數不完整');
-        }
-
         if (!$file->isValid()) {
             throw new Exception('未上傳有效檔案');
         }
 
-        $fileName = $this->generateFileName($sgId, $saId);
-        $uploadPath = self::UPLOAD_DIR;
+        $fileName = $this->generateFileName($idCardNum, $stockCode);
+        $uploadPath = self::UPLOAD_DIR . $stockCode . DIRECTORY_SEPARATOR;
 
         if (!is_dir($uploadPath) && !mkdir($uploadPath, 0755, true)) {
             throw new Exception('無法建立上傳目錄');

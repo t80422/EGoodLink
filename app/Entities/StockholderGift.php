@@ -83,6 +83,7 @@ class StockholderGift extends Entity
             'documentCombinations' => $documentCombinations[$this->id] ?? [],
             'meetingType' => self::CODE_TABLES['meetingType'][$this->meetingType] ?? null,
             'marketType' => self::CODE_TABLES['marketType'][$this->marketType] ?? null,
+			'checkBox' => rand(0,1)
         ]);
     }
 

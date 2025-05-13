@@ -324,7 +324,7 @@ class OrderModel extends Model
      *     @type object[]  'items'       使用者實體陣列
      * }
      */
-    public function getShippableUsers(array $params = []): array
+    public function getShippableUsers(array $params = [],array $sgIds=[]): array
     {
         // 構建基礎查詢
         $builder = $this->db->table('users u')
@@ -334,7 +334,8 @@ class OrderModel extends Model
             ->join('products p', 'p.p_sg_Id = sg.sg_Id')
             ->join('locations l', 'l.l_Id = u.u_l_Id', 'left')
             ->where('o.o_Status', Order::STATUS_PENDING)
-            ->where('(p.p_InboundQty - p.p_OutboundQty) >', 0);
+            ->where('(p.p_InboundQty - p.p_OutboundQty) >', 0)
+            ->whereIn('sg.sg_Id', $sgIds);
 
         // 關鍵字
         if (!empty($params['keyword'])) {
@@ -511,19 +512,19 @@ class OrderModel extends Model
     }
 
     /**
-     * 取得指定股東會的子帳號 ID 列表
+     * 取得指定股東會的子帳號身分證字號列表
      *
      * @param int $sgId 股東會 ID
-     * @return array 每筆只包含 saId
+     * @return array 身分證字號 陣列
      */
-    public function getSaIdsBySgId(int $sgId): array
+    public function getIdCardNumsBySgId(int $sgId): array
     {
         if ($sgId <= 0) {
             return [];
         }
 
         return $this->builder('orders o')
-            ->select('o.o_sa_Id as saId')
+            ->select('sa.sa_IdCardNum as idCardNum')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
             ->where('o.o_sg_Id', $sgId)

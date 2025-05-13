@@ -20,8 +20,8 @@ class StockholderGiftsSeeder extends Seeder
                 'sg_LOA'        => true, // 設定為true表示有委託授權書
             ],
             [
-                'sg_StockCode'  => 'STK001',
-                'sg_StockName'  => '股票1',
+                'sg_StockCode'  => 'STK002',
+                'sg_StockName'  => '股票2',
                 'sg_MeetingDate'=> '2024-01-02',
                 'sg_GiftStatus' => StockholderGift::GIFT_STATUS_GIFT,
                 'sg_MeetingType' => StockholderGift::MEETING_TYPE_REGULAR,

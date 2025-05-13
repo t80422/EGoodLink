@@ -53,11 +53,12 @@ class StockholderGiftService
         // 一次性獲取所有相關的文件組合
         $documentCombinations = $this->docModel->getDocCombinsBySGIds($allIds);
 
-        // 對每個項目進行格式化處理，同時加入委託人數
+        // 對每個項目進行格式化處理，同時加入委託人數，判斷是否可委託
         $formatItems = array_map(
             function (StockholderGift $item) use ($documentCombinations, $entrustCounts) {
                 $row = $item->formatForList($documentCombinations);
                 $row['entrustCount'] = $entrustCounts[$item->id] ?? 0;
+                $row['checkBox'] = $item->deadlineDate >= date('Y-m-d') ? 1 : 0;
                 return $row;
             },
             $datas['items']
@@ -243,7 +244,7 @@ class StockholderGiftService
             if ($stock->id) {
                 $stockId = $stock->id;
                 $stock->updatedAt = date('Y-m-d H:i:s');
-                
+
                 $this->sgModel->update($stockId, $stock);
             } else { // 沒找到就新增
                 $stockId = $this->sgModel->insert($stock);

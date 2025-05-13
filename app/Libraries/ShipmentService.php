@@ -118,9 +118,9 @@ class ShipmentService
         }
     }
 
-    public function getShippableUsers(array $params = []): array
+    public function getShippableUsers(array $params = [],array $sgIds): array
     {
-        $result = $this->orderModel->getShippableUsers($params);
+        $result = $this->orderModel->getShippableUsers($params,$sgIds);
         $result['items'] = array_map(function (Order $item) {
             return $item->formatShippableUser();
         }, $result['items']);

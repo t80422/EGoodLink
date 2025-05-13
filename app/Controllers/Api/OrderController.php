@@ -176,10 +176,10 @@ class OrderController extends BaseApiController
     public function uploadVoteImg()
     {
         try {
-            $sgId  = (int)$this->request->getVar('sgId');
-            $saId  = (int)$this->request->getVar('saId');
+            $idCardNum  = (int)$this->request->getVar('idCardNum');
+            $stockCode  = (int)$this->request->getVar('stockCode');
             $file  = $this->request->getFile('img');
-            $this->voteStorage->storeVoteImg($sgId, $saId, $file);
+            $this->voteStorage->storeVoteImg($idCardNum, $stockCode, $file);
 
             return $this->successResponse();
         } catch (Exception $e) {
