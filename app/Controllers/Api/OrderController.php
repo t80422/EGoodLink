@@ -142,9 +142,6 @@ class OrderController extends BaseApiController
     public function confirmAllOrder()
     {
         try {
-            // 設定記憶體限制
-            // ini_set('memory_limit', '512M');
-
             $data = $this->orderSer->confirmAllOrder();
 
             return $this->successResponse('', $data);
