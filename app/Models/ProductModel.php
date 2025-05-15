@@ -19,39 +19,9 @@ class ProductModel extends Model
         'p_OutboundQty',
         'p_Sequence',
         'p_CreatedBy',
-        'p_UpdatedBy'
+        'p_UpdatedBy',
+        'p_qty'
     ];
-    protected $validationRules = [
-        'p_Name' => 'required|min_length[1]',
-        'p_sg_Id' => 'required',
-        'p_InboundQty' => 'required|is_natural'
-    ];
-    protected $validationMessages = [
-        'p_Name' => [
-            'required' => '名稱為必填',
-            'min_length' => '名稱至少需要1個字元'
-        ],
-        'p_sg_Id' => [
-            'required' => '股東會Id為必填'
-        ],
-        'p_InboundQty' => [
-            'required' => '數量為必填',
-            'is_natural' => '數量必須為正整數'
-        ]
-    ];
-
-    /**
-     * 取得指定股東會紀念品列表
-     *
-     * @param integer $sgId 股東會Id
-     * @return array
-     */
-    public function getProductsBySGId(int $sgId): array
-    {
-        return $this->where('p_sg_Id', $sgId)
-            ->orderBy('p_Sequence', 'ASC')
-            ->findAll();
-    }
 
     /**
      * 取得紀念品新順序
@@ -95,6 +65,12 @@ class ProductModel extends Model
             ->getResult($this->returnType)[0] ?? null;
     }
 
+    /**
+     * 取得紀念品列表
+     *
+     * @param integer $sgId 股東會Id
+     * @return array 紀念品列表
+     */
     public function getBySGId(int $sgId): array
     {
         return $this->builder()
@@ -131,6 +107,29 @@ class ProductModel extends Model
         }
 
         return $builder->get()->getResult($this->returnType);
+    }
+
+    /**
+     * 取得紀念品的庫存數量，以p_sg_Id為key，stock為value
+     *
+     * @param array $sgIds 股東會Id陣列
+     * @return array key => p_sg_Id, value => 庫存數量
+     */
+    public function getInventoryBySGIds(array $sgIds): array
+    {
+        $results = $this->builder()
+            ->select('p_sg_Id, SUM(p_InboundQty - p_OutboundQty) as stock')
+            ->whereIn('p_sg_Id', $sgIds)
+            ->groupBy('p_sg_Id')
+            ->get()
+            ->getResult();
+        
+        $inventory = [];
+        foreach ($results as $row) {
+            $inventory[$row->p_sg_Id] = $row->stock;
+        }
+        
+        return $inventory;
     }
 
     private function baseBuilder()

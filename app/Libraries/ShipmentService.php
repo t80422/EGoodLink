@@ -2,9 +2,10 @@
 
 namespace App\Libraries;
 
-use App\Entities\Order;
+use App\Entities\InventoryLog;
 use App\Entities\Shipment;
 use App\Models\OrderModel;
+use App\Models\ProductModel;
 use App\Models\ShipmentModel;
 use Exception;
 
@@ -12,11 +13,15 @@ class ShipmentService
 {
     protected $shipmentModel;
     protected $orderModel;
+    private $productModel;
+    private $productService;
 
     public function __construct()
     {
         $this->shipmentModel = new ShipmentModel();
         $this->orderModel = new OrderModel();
+        $this->productModel = new ProductModel();
+        $this->productService = new ProductService();
     }
 
     public function createShipment(array $data)
@@ -24,27 +29,38 @@ class ShipmentService
         $this->shipmentModel->db->transStart();
 
         try {
-            // 新增出貨單
-            $shipment = new Shipment([
-                'number' => $this->shipmentModel->generateShipmentNum(),
-                'date' => $data['date'],
-                'memo' => $data['memo']
-            ]);
+            foreach ($data['userIds'] as $userId) {
+                // 新增出貨單
+                $shipment = new Shipment([
+                    'number' => $this->shipmentModel->generateShipmentNum(),
+                    'date' => $data['date'],
+                    'memo' => $data['memo']
+                ]);
 
-            $shipmentId = $this->shipmentModel->insert($shipment);
+                $shipmentId = $this->shipmentModel->insert($shipment);
 
-            if (!$shipmentId) {
-                throw new Exception('新增失敗');
+                if (!$shipmentId) {
+                    throw new Exception('新增失敗');
+                }
+
+                // 更新訂單狀態
+                $orderIds = $this->orderModel->getIdsByUserIdAndSGIds((int)$userId, $data['sgIds']);
+
+                // 將含有 o_Id 鍵值對的複雜陣列轉換為純值陣列
+                $orderIdsSimple = array_column($orderIds, 'o_Id');
+                $this->orderModel->updatedToShipped($orderIdsSimple, $shipmentId);
+
+                // 更新紀念品庫存
+                foreach ($data['sgIds'] as $sgId) {
+                    $products = $this->productModel->getBySGId($sgId);
+                    $product = !empty($products) ? end($products) : null;
+
+                    // 取得數量
+                    $orders = $this->orderModel->getIdsByUserIdAndSGIds($userId, [$sgId]);
+                    $qty = count($orders);
+                    $this->productService->updateInventory($product->id, -$qty, '出貨', InventoryLog::TYPE_OUT);
+                }
             }
-
-            // 取得用戶的子帳號
-            $orderIds = $this->orderModel->getShippableOrderIdsByUserId($data['userId']);
-
-            // 更新訂單狀態
-            if (!$this->orderModel->updatedToShipped($orderIds, $shipmentId)) {
-                throw new Exception('更新訂單狀態失敗');
-            }
-
             $this->shipmentModel->db->transComplete();
         } catch (Exception $e) {
             $this->shipmentModel->db->transRollback();
@@ -118,19 +134,58 @@ class ShipmentService
         }
     }
 
-    public function getShippableUsers(array $params = [],array $sgIds): array
+    /**
+     * 取得可出貨的會員列表
+     *
+     * @param array $sgIds 股東會ID陣列
+     * @return array 可出貨的會員列表
+     */
+    public function getShippableUsers(array $pIds): array
     {
-        $result = $this->orderModel->getShippableUsers($params,$sgIds);
-        $result['items'] = array_map(function (Order $item) {
-            return $item->formatShippableUser();
-        }, $result['items']);
+        // 取得紀念品
+        $products = $this->productModel->find($pIds);
+        $sgIds = array_column($products, 'sgId');
 
-        return $result;
+        // 取得選擇的股東會需求帳號
+        $requireUsers = $this->orderModel->getRequireUserBySGIds($sgIds);
+
+        // 判斷庫存是否足夠,並蒐集可出貨的帳號
+        $validUsers = [];
+
+        foreach ($requireUsers as $userId => $userData) {
+            $canShip = true; // 預設該用戶可以出貨
+
+            // 檢查該用戶的每個股東會需求是否都有足夠庫存
+            foreach ($userData['sgIds'] as $sgId => $requiredCount) {
+                // 如果該股東會ID不存在庫存中，或者庫存不夠，則標記為不可出貨
+                $product = null;
+                // 找到對應sgId的產品
+                foreach ($products as $p) {
+                    if ($p->sgId == $sgId) {
+                        $product = $p;
+                        break;
+                    }
+                }
+
+                // 檢查產品是否存在且庫存是否足夠
+                if ($product === null || $product->qty < $requiredCount) {
+                    $canShip = false;
+                    break; // 一旦發現有一個股東會的庫存不足，就跳出迴圈
+                }
+            }
+
+            // 如果該用戶的所有需求都能滿足，則加入有效用戶列表，包含用戶資訊
+            if ($canShip) {
+                $validUsers[$userId] = $userData['info'];
+            }
+        }
+
+        return $validUsers;
     }
 
-    public function getOrderSummary(int $userId,?int $page=null): array
+    public function getOrderSummary(int $userId, ?int $page = null): array
     {
-        return $this->orderModel->getProductSummaryByUserId($userId,$page);
+        return $this->orderModel->getProductSummaryByUserId($userId, $page);
     }
 
     /**
@@ -142,13 +197,13 @@ class ShipmentService
     public function getMyShipmentList(int $userId, array $params = []): array
     {
         $result = $this->shipmentModel->getShipmentList($userId, $params);
-        
+
         if (isset($result['items']) && is_array($result['items'])) {
             $result['items'] = array_map(function (Shipment $item) {
                 return $item->formatForList();
             }, $result['items']);
         }
-        
+
         return $result;
     }
 
@@ -180,7 +235,7 @@ class ShipmentService
 
         // 取得紀念品明細
         $items = $this->shipmentModel->getProductDetails($shipmentId);
-        
+
         // 取得逐件明細：股票名稱與戶名
         $ordersRaw = $this->orderModel
             ->builder('orders o')

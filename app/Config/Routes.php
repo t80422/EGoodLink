@@ -117,6 +117,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('index', 'StockholderGiftsController::index_backend'); // 列表
             $routes->get('export-votes/(:num)', 'StockholderGiftsController::exportVotes/$1'); // 匯出電投單
             $routes->get('import', 'StockholderGiftsController::importStockholders'); // 匯入股東會資料
+            $routes->post('delete-vote-images/(:num)', 'StockholderGiftsController::deleteOldImages/$1'); // 刪除舊圖
         });
 
         // 電子投票
@@ -162,7 +163,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
 
         // 委託
         $routes->group('orders', static function ($routes) {
-            $routes->get('/', 'OrderController::index');
+            $routes->get('/', 'OrderController::index'); // 列表
             $routes->get('detail', 'OrderController::detail');
             $routes->get('conditions', 'OrderController::getConditions');
             $routes->get('confirm', 'OrderController::confirmOrder'); // 確認委託
@@ -184,6 +185,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->group('autoVote', ['filter' => 'auth'], static function ($routes) {
         $routes->get('(:num)', 'EVoteController::getUserPendingVotes/$1'); // 取得子帳號資訊
         $routes->post('/', 'EVoteController::uploadVoteImg'); // 投票圖片上傳
+        $routes->get('rename','EVoteController::renameVoteImg'); // 重新命名圖片 (臨時)
     });
 
     // 公開路由

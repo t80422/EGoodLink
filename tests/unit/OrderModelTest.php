@@ -9,6 +9,7 @@ use Tests\Support\Database\Seeds\OrderSeeder;
 use Tests\Support\Database\Seeds\StockholderGiftsSeeder;
 use Tests\Support\Database\Seeds\SubAccountSeeder;
 use Tests\Support\Database\Seeds\UserSeeder;
+use Tests\Support\Database\Seeds\ProductsSeeder;
 
 class OrderModelTest extends CIUnitTestCase
 {
@@ -20,6 +21,7 @@ class OrderModelTest extends CIUnitTestCase
         UserSeeder::class,
         SubAccountSeeder::class,
         StockholderGiftsSeeder::class,
+        ProductsSeeder::class,
         OrderSeeder::class
     ];
 

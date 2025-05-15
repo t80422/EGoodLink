@@ -48,7 +48,8 @@ class User extends Entity
             'location' => $this->attributes['locationName'] ?? null,
             'role' => $this->attributes['roleName'] ?? null,
             'group' => $this->attributes['parentName'] ?? null,
-            'status' => $this->status
+            'status' => $this->status,
+            'canAutoVote' => $this->canAutoVote
         ];
     }
 

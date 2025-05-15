@@ -58,7 +58,7 @@ class VoteStorageService
 
         // 從模型取得子帳號ID列表
         $idCardNums = $this->orderModel->getIdCardNumsBySgId($sgId);
-        
+
         if (empty($idCardNums)) {
             throw new Exception('找不到對應的委託資料');
         }
@@ -225,7 +225,7 @@ class VoteStorageService
      * @param int $stockCode 股號
      * @return bool
      */
-    public function hasVoteImg(int $idCardNum, int $stockCode): bool
+    public function hasVoteImg(string $idCardNum, string $stockCode): bool
     {
         $fileName = $this->generateFileName($idCardNum, $stockCode);
         $file = self::UPLOAD_DIR  . $stockCode . DIRECTORY_SEPARATOR . $fileName;
@@ -259,5 +259,28 @@ class VoteStorageService
         }
 
         return true;
+    }
+
+    /**
+     * 刪除指定股東會的投票圖片
+     *
+     * @param int $sgId 股東會ID
+     * @throws Exception
+     */
+    public function deleteVoteImgBySGId(int $sgId)
+    {
+        $stock = $this->sgModel->find($sgId);
+
+        if ($stock) {
+            $stockCode = $stock->stockCode;
+            $dir = self::UPLOAD_DIR . $stockCode;
+
+            if (is_dir($dir)) {
+                array_map('unlink', glob("$dir/*.*"));
+                rmdir($dir);
+            }
+        } else {
+            throw new Exception('找不到對應的股東會資料');
+        }
     }
 }

@@ -76,14 +76,44 @@ class UserSeeder extends Seeder
             'u_PostalCode' => '400',
             'u_Address'    => '自動投票用戶地址',
             'u_l_Id'       => 1,
+        ];        // 用戶C - 有足夠庫存的訂單
+        $userCData = [
+            'u_Name'       => '測試用戶C',
+            'u_Account'    => 'userc@example.com',
+            'u_Password'   => password_hash('password123', PASSWORD_BCRYPT),
+            'u_r_Id'       => UserModel::ROLE_NOMAL,
+            'u_Verified'   => 1,
+            'u_status'     => 1,
+            'u_CanAutoVote'=> 0,
+            'u_Phone'      => '0922222222',
+            'u_PostalCode' => '500',
+            'u_Address'    => '用戶C地址',
+            'u_l_Id'       => 1,
+        ];
+        
+        // 用戶D - 有部分庫存不足的訂單
+        $userDData = [
+            'u_Name'       => '測試用戶D',
+            'u_Account'    => 'userd@example.com',
+            'u_Password'   => password_hash('password123', PASSWORD_BCRYPT),
+            'u_r_Id'       => UserModel::ROLE_NOMAL,
+            'u_Verified'   => 1,
+            'u_status'     => 1,
+            'u_CanAutoVote'=> 0,
+            'u_Phone'      => '0933333333',
+            'u_PostalCode' => '600',
+            'u_Address'    => '用戶D地址',
+            'u_l_Id'       => 1,
         ];
 
-        // 批次插入測試用戶（含一般、停用及管理員帳號）
+        // 批次插入測試用戶（含一般、停用、管理員、自動投票及測試用戶C、D）
         $this->db->table('users')->insertBatch([
             $userData,
             $disabledUserData,
             $adminUserData,
             $autoVoteUserData,
+            $userCData,
+            $userDData,
         ]);
     }
 } 

@@ -142,6 +142,9 @@ class OrderController extends BaseApiController
     public function confirmAllOrder()
     {
         try {
+            // 設定記憶體限制
+            ini_set('memory_limit', '512M');
+
             $data = $this->orderSer->confirmAllOrder();
 
             return $this->successResponse('', $data);
@@ -173,8 +176,8 @@ class OrderController extends BaseApiController
     public function uploadVoteImg()
     {
         try {
-            $idCardNum  = (int)$this->request->getVar('idCardNum');
-            $stockCode  = (int)$this->request->getVar('stockCode');
+            $idCardNum  = $this->request->getVar('idCardNum');
+            $stockCode  = $this->request->getVar('stockCode');
             $file  = $this->request->getFile('img');
             $this->voteStorage->storeVoteImg($idCardNum, $stockCode, $file);
 

@@ -235,12 +235,12 @@ class StockholderGiftsController extends BaseApiController
         try {
             // 執行匯入腳本
             $scriptPath = APPPATH . 'Libraries/egoodlink_csv2insert.php';
-            
+
             // 使用 PHP 的輸出緩衝來捕獲腳本輸出
             ob_start();
             include $scriptPath;
             $output = ob_get_clean();
-            
+
             // 檢查是否有錯誤訊息
             if (strpos($output, '錯誤') !== false) {
                 throw new Exception($output);
@@ -249,6 +249,17 @@ class StockholderGiftsController extends BaseApiController
             return $this->successResponse('匯入完成');
         } catch (Exception $e) {
             return $this->errorResponse('匯入股東會資料錯誤: ' . $e->getMessage());
+        }
+    }
+
+    // 刪舊圖
+    public function deleteOldImages($sgId)
+    {
+        try {
+            $this->voteStorageService->deleteVoteImgBySGId((int)$sgId);
+            return $this->successResponse();
+        } catch (Exception $e) {
+            return $this->errorResponse('刪除舊圖錯誤', $e);
         }
     }
 }

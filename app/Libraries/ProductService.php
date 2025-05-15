@@ -204,7 +204,7 @@ class ProductService
         return $result;
     }
 
-    public function updateInventory(int $productId, int $diffQty, string $memo = null)
+    public function updateInventory(int $productId, int $diffQty, string $memo, int $type = InventoryLog::TYPE_IN)
     {
         $product = $this->productModel->find($productId);
 
@@ -213,10 +213,9 @@ class ProductService
         }
 
         $newQty = ($product->qty ?? 0) + $diffQty;
-
         $logData = new InventoryLog([
             'pId' => $product->id,
-            'type' => InventoryLog::TYPE_IN,
+            'type' => $type,
             'qty' => $newQty,
             'beforeQty' => $product->qty,
             'user' => $this->authSer->getUser()->id,

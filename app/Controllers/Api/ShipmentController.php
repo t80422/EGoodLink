@@ -102,8 +102,14 @@ class ShipmentController extends BaseApiController
     {
         try {
             $params = $this->request->getGet();
-            $sgIds=$this->request->getVar();
-            $result = $this->shipmentSer->getShippableUsers($params,$sgIds);
+            $pIds=$this->request->getVar('pIds');
+
+            // 檢查是否為陣列且有資料
+            if (!is_array($pIds) || empty($pIds)) {
+                return $this->errorResponse('請輸入有效的紀念品 ID 陣列');
+            }
+
+            $result = $this->shipmentSer->getShippableUsers($pIds);
 
             return $this->successResponse('', $result);
         } catch (Exception $e) {

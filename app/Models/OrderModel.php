@@ -95,9 +95,11 @@ class OrderModel extends Model
                 sa.sa_Name,
                 o.o_Status,
                 o.o_Memo,
-                s.s_Number
+                s.s_Number,
+                p.p_Name
             ')
             ->join('shipments s', 's.s_Id = o.o_s_Id', 'left')
+            ->join('products p', 'p.p_sg_Id = sg.sg_Id')
             ->where('u.u_Id', $params['userId']);
 
         $builder = $this->applyCommonFilters($builder, $params);
@@ -198,7 +200,8 @@ class OrderModel extends Model
                 'status' => Order::STATUS_NAMES[$order['o_Status']],
                 'memo' => $order['o_Memo'],
                 'shipmentNumber' => $order['s_Number'],
-                'docCombine' => isset($docMap[$sgId]) ? array_values($docMap[$sgId]) : []
+                'docCombine' => isset($docMap[$sgId]) ? array_values($docMap[$sgId]) : [],
+                'productName' => $order['p_Name'] ?? '',
             ];
             $processOrders[] = $orderData;
         }
@@ -211,6 +214,12 @@ class OrderModel extends Model
         ];
     }
 
+    /**
+     * 取得管理後台訂單列表
+     *
+     * @param array $params
+     * @return array
+     */
     public function getList_admin($params = [])
     {
         $builder = $this->createBaseQuery()
@@ -225,6 +234,12 @@ class OrderModel extends Model
 
         $builder = $this->applyCommonFilters($builder, $params);
 
+        // 分頁
+        $page = empty($params['page']) ? 1 : $params['page'];
+        $limit = 2;
+        $offset = ($page - 1) * $limit;
+
+        $builder->limit($limit, $offset);
         $total = $builder->countAllResults(false);
         $items = $builder->get()->getResultArray();
 
@@ -235,6 +250,8 @@ class OrderModel extends Model
 
         return [
             'total' => $total,
+            'page' => $page,
+            'totalPages' => ceil($total / $limit),
             'items' => $items
         ];
     }
@@ -263,7 +280,7 @@ class OrderModel extends Model
 
         return $this->whereIn('o_Id', $orderIds)
             ->set([
-                'o_Status' => 3,
+                'o_Status' => Order::STATUS_SHIPPED,
                 'o_s_Id' => $shipmentId
             ])
             ->update();
@@ -275,21 +292,26 @@ class OrderModel extends Model
      * @param integer $userId
      * @return array 可出貨訂單ID陣列
      */
-    public function getShippableOrderIdsByUserId(int $userId): array
+    public function getIdsByUserIdAndSGIds(int $userId, array $sgIds): array
     {
-        if (!$userId) {
+        if ($userId == 0) {
             throw new Exception('未提供 UserId');
         }
 
-        return $this->select('orders.o_Id')
-            ->join('sub_accounts sa', 'sa.sa_Id = orders.o_sa_Id')
+        if (empty($sgIds)) {
+            throw new Exception('未提供 sgId');
+        }
+
+        return $this->builder('orders o')
+            ->select('o.o_Id')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->where([
                 'sa.sa_u_Id' => $userId,
-                'orders.o_Status' => Order::STATUS_PENDING
+                'o.o_Status' => Order::STATUS_PENDING
             ])
-            ->where('orders.o_s_Id IS NULL')
-            ->orderBy('orders.o_Date', 'ASC')
-            ->findColumn('o_Id') ?? [];
+            ->whereIn('o.o_sg_Id', $sgIds)
+            ->get()
+            ->getResultArray();
     }
 
     /**
@@ -310,78 +332,17 @@ class OrderModel extends Model
     }
 
     /**
-     * 取得指定條件下可出貨的使用者清單 (分頁)
+     * 取得指定用戶的產品摘要
      *
-     * @param array $params 過濾與分頁參數
-     *     - 'keyword': 關鍵字搜尋 (使用者姓名、股東會代碼或名稱)
-     *     - 'startDate': 過濾開始日期 (YYYY-MM-DD)
-     *     - 'endDate': 過濾結束日期 (YYYY-MM-DD)
-     *     - 'page': 當前頁碼
+     * @param int $userId 用戶 ID
+     * @param int|null $inputPage 頁碼
      * @return array {
-     *     @type int       'total'       總筆數
+     *     @type int       'total'       總紀念品種類數
      *     @type int       'page'        當前頁碼
      *     @type int       'totalPages'  總頁數
-     *     @type object[]  'items'       使用者實體陣列
+     *     @type array[]   'items'       本頁的紀念品清單
      * }
      */
-    public function getShippableUsers(array $params = [],array $sgIds=[]): array
-    {
-        // 構建基礎查詢
-        $builder = $this->db->table('users u')
-            ->join('sub_accounts sa', 'sa.sa_u_Id = u.u_Id')
-            ->join('orders o', 'o.o_sa_Id = sa.sa_Id')
-            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
-            ->join('products p', 'p.p_sg_Id = sg.sg_Id')
-            ->join('locations l', 'l.l_Id = u.u_l_Id', 'left')
-            ->where('o.o_Status', Order::STATUS_PENDING)
-            ->where('(p.p_InboundQty - p.p_OutboundQty) >', 0)
-            ->whereIn('sg.sg_Id', $sgIds);
-
-        // 關鍵字
-        if (!empty($params['keyword'])) {
-            $keyword = $params['keyword'];
-            $builder->groupStart()
-                ->like('u.u_Name', $keyword)
-                ->orLike('sg.sg_StockCode', $keyword)
-                ->orLike('sg.sg_StockName', $keyword)
-                ->groupEnd();
-        }
-
-        // 日期
-        if (!empty($params['startDate'])) {
-            $builder->where('o.o_Date >=', $params['startDate']);
-        }
-
-        if (!empty($params['endDate'])) {
-            $builder->where('o.o_Date <=', $params['endDate']);
-        }
-
-        // 獲取總數時使用 DISTINCT 計數
-        $countBuilder = clone $builder;
-        $total = $countBuilder->select('COUNT(DISTINCT u.u_Id) as total', false)
-            ->get()
-            ->getRow()
-            ->total;
-
-        // 分頁處理
-        $page = empty($params['page']) ? 1 : (int)$params['page'];
-        $limit = 20;
-        $offset = ($page - 1) * $limit;
-
-        // 獲取實際數據 - 使用 DISTINCT
-        $items = $builder->select('DISTINCT u.u_Id, u.u_Name, u.u_Phone, l.l_Name', false)
-            ->limit($limit, $offset)
-            ->get()
-            ->getResult($this->returnType);
-
-        return [
-            'total' => (int)$total,
-            'page' => $page,
-            'totalPages' => ceil($total / $limit),
-            'items' => $items
-        ];
-    }
-
     public function getProductSummaryByUserId(int $userId, ?int $inputPage = null): array
     {
         $builder = $this->builder('orders o')
@@ -482,7 +443,7 @@ class OrderModel extends Model
     }
 
     /**
-     * 批次取得多個股東會的委託人數
+     * 取得多個股東會的委託人數
      *
      * @param array $sgIds 股東會 ID 陣列
      * @return array 以 sgId 為 key，委託人數為 value 的對應陣列
@@ -492,20 +453,20 @@ class OrderModel extends Model
         if (empty($sgIds)) {
             return [];
         }
+
+        // 預先用 0 填充所有 sgId 的結果
+        $map = array_fill_keys($sgIds, 0);
+
         $builder = $this->builder('orders o')
             ->select('o.o_sg_Id, COUNT(DISTINCT o.o_sa_Id) as total', false)
             ->whereIn('o.o_sg_Id', $sgIds)
             ->groupBy('o.o_sg_Id');
-        $results = $builder->get()->getResult();
 
-        $map = [];
+        $results = $builder->get()->getResultArray();
+
+        // 更新有委託數量的項目
         foreach ($results as $row) {
-            $map[$row->o_sg_Id] = (int) $row->total;
-        }
-        foreach ($sgIds as $id) {
-            if (!isset($map[$id])) {
-                $map[$id] = 0;
-            }
+            $map[$row['o_sg_Id']] = (int)$row['total'];
         }
 
         return $map;
@@ -630,5 +591,52 @@ class OrderModel extends Model
         return $this->whereIn('o_Id', $orderIds)
             ->set('o_Status', Order::STATUS_SELF_PICKUP)
             ->update();
+    }
+
+    /**
+     * 根據股東會 ID 取得需要的使用者列表
+     *
+     * @param array $sgIds 股東會 ID 陣列
+     * @return array 使用者列表
+     */
+    public function getRequireUserBySGIds(array $sgIds): array
+    {
+        if (empty($sgIds)) {
+            return [];
+        }
+
+        // 查詢每個使用者對每個股東會的子帳號總數
+        $builder = $this->builder('orders o')
+            ->select('u.u_Id, u.u_Name, u.u_Phone, o.o_sg_Id, COUNT(DISTINCT sa.sa_Id) as totalSubAccounts', false)
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->join('users u', 'u.u_Id = sa.sa_u_Id')
+            ->whereIn('o.o_sg_Id', $sgIds)
+            ->groupBy('u.u_Id, u.u_Name, u.u_Phone, o.o_sg_Id');
+
+        $results = $builder->get()->getResultArray();
+
+        // 組織成需要的格式
+        $formattedResults = [];
+        foreach ($results as $row) {
+            $userId = $row['u_Id'];
+            $sgId = $row['o_sg_Id'];
+            $totalSubAccounts = (int)$row['totalSubAccounts'];
+            $userName = $row['u_Name'];
+            $userPhone = $row['u_Phone'];
+
+            if (!isset($formattedResults[$userId])) {
+                $formattedResults[$userId] = [
+                    'info' => [
+                        'name' => $userName,
+                        'phone' => $userPhone
+                    ],
+                    'sgIds' => []
+                ];
+            }
+
+            $formattedResults[$userId]['sgIds'][$sgId] = $totalSubAccounts;
+        }
+
+        return $formattedResults;
     }
 }

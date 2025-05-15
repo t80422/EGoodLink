@@ -71,7 +71,8 @@ class StockholderGiftsModelTest extends CIUnitTestCase
      *
      * 此測試驗證：
      * 能夠透過關鍵字成功過濾未出貨委託的股東會
-     */    public function testGetStockWithNotShippedOrdersWithKeywordFilter()
+     */    
+    public function testGetStockWithNotShippedOrdersWithKeywordFilter()
     {
         // 首先修改測試資料以確保有未出貨的訂單
         $db = db_connect();

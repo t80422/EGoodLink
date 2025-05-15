@@ -60,14 +60,12 @@ class OrderService
                 'label' => $name
             ];
         }, array_keys($codeTables), array_values($codeTables));
-    }
-
-    /**
+    }    /**
      * 檢查股東會子帳號投票與文件完成狀態
      *
      * @param array $stockholderGiftIds 股東會 ID 陣列
      * @param int   $userId 登入使用者 ID
-     * @return array 回傳 valid 和 invalid 兩種清單，格式 ['valid'=>[], 'invalid'=>[]]
+     * @return array 回傳 valid 和 invalid 兩種清單，格式 ['valid'=>[], 'invalid'=>[], 'validTotal'=>整數, 'invalidTotal'=>整數]
      */
     public function checkStockholderStatus(array $sgIds, int $userId): array
     {
@@ -86,8 +84,13 @@ class OrderService
                     continue;
                 }
 
+                // 檢查是否有身分證
+                if (empty($sub->idCardNum)) {
+                    continue;
+                }
+
                 // 檢查是否已建立委託
-                $order = $this->ordModel->getBySubAccountIdAndStockholderGiftId($sub->sa_Id, $sg->sg_Id);
+                $order = $this->ordModel->getBySubAccountIdAndStockholderGiftId($sub->id, $sg->sg_Id);
 
                 // 如果已經有委託，則不需要檢查投票狀態
                 if ($order) {
@@ -95,10 +98,10 @@ class OrderService
                 }
 
                 // 檢查投票狀態
-                $hasVoted = $this->voteStorage->hasVoteImg($sg->sg_Id, $sub->sa_Id);
+                $hasVoted = $this->voteStorage->hasVoteImg($sub->idCardNum, $sg->stockCode);
 
                 // 取得所有文件組合的完成狀態
-                $docStatuses = $this->docSer->getDocCombinationStatuses($sub->sa_Id, $sg->sg_Id);
+                $docStatuses = $this->docSer->getDocCombinationStatuses($sub->id, $sg->sg_Id);
 
                 // 判斷是否至少有一組文件組合完全符合
                 $docComplete = false;
@@ -129,8 +132,9 @@ class OrderService
                     'sgId'            => $sg->sg_Id,
                     'stockCode'       => $sg->sg_StockCode,
                     'stockName'       => $sg->sg_StockName,
-                    'subAccountId'    => $sub->sa_Id,
-                    'subAccountName'  => $sub->sa_Name,
+                    'subAccountId'    => $sub->id,
+                    'subAccountName'  => $sub->name,
+                    'idCardNum'      => $sub->idCardNum,
                     'hasVoted'        => $hasVoted,
                     'docStatuses'     => $docStatuses,
                 ];
@@ -143,7 +147,28 @@ class OrderService
             }
         }
 
-        return ['valid' => $valid, 'invalid' => $invalid];
+        // 將 invalid 陣列中 hasVoted=false 的項目排在後面
+        usort($invalid, function ($a, $b) {
+            if ($a['hasVoted'] == $b['hasVoted']) {
+                return 0;
+            }
+            return $a['hasVoted'] ? -1 : 1; // hasVoted=true 排前面，hasVoted=false 排後面
+        });
+
+        // 保存總筆數
+        $validTotal = count($valid);
+        $invalidTotal = count($invalid);
+        
+        // 限制每個陣列最多顯示500筆
+        $valid = array_slice($valid, 0, 500);
+        $invalid = array_slice($invalid, 0, 500);
+
+        return [
+            'valid' => $valid, 
+            'invalid' => $invalid,
+            'validTotal' => $validTotal,
+            'invalidTotal' => $invalidTotal
+        ];
     }
 
     /**

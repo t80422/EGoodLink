@@ -33,8 +33,7 @@ class CreateOrdersTable extends Migration
             ],
             'o_Status' => [
                 'type' => 'INT',
-                'constraint' => 1,
-                'default' => 1,
+                'default' => 0,
             ],
             'o_s_Id' => [
                 'type' => 'INT',

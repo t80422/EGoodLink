@@ -16,10 +16,24 @@ class ProductsSeeder extends Seeder
         $data = [];
         
         foreach ($sgRecords as $index => $sg) {
+            $sgId = $sg['sg_Id'];
+            
+            // 針對不同的股東會設置不同的庫存量
+            $inboundQty = 20;  // 預設入庫數量
+            $outboundQty = 5;  // 預設出庫數量
+            
+            // 針對股票B (sg_Id = 2) 設置有限的庫存
+            if ($sgId == 2) {
+                $inboundQty = 10;
+                $outboundQty = 6;
+            }
+            
             $data[] = [
-                'p_sg_Id' => $sg['sg_Id'],
+                'p_sg_Id' => $sgId,
                 'p_Name'  => 'Test Gift ' . ($index + 1),
                 'p_Image' => 'gift_' . ($index + 1) . '.png',
+                'p_InboundQty' => $inboundQty,
+                'p_OutboundQty' => $outboundQty
             ];
         }
 
@@ -27,4 +41,4 @@ class ProductsSeeder extends Seeder
             $this->db->table('products')->insertBatch($data);
         }
     }
-} 
+}

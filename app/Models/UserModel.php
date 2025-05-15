@@ -236,7 +236,8 @@ class UserModel extends Model
         ')
             ->join('roles r', 'r.r_Id = u.u_r_Id')
             ->join('locations l', 'l.l_Id = u.u_l_Id', 'left')
-            ->join('users as parent', 'parent.u_Id = u.u_ParentId', 'left');
+            ->join('users as parent', 'parent.u_Id = u.u_ParentId', 'left')
+            ->join('sub_accounts sa', 'sa.sa_u_Id = u.u_Id');
     }
 
     private function applyFilters(BaseBuilder $builder, array $params)
@@ -256,11 +257,13 @@ class UserModel extends Model
             $builder->where('u.u_ParentId', $params['groupId']);
         }
 
-        // 關鍵字
+        // 關鍵字 使用者姓名、電話、子帳號身分證字號、子帳號姓名
         if (!empty($params['keyword'])) {
             $builder->groupStart()
                 ->like('u.u_Name', $params['keyword'])
                 ->orLike('u.u_Phone', $params['keyword'])
+                ->orLike('sa.sa_IdCardNum',$params['keyword'])
+                ->orLike('sa.sa_Name',$params['keyword'])
                 ->groupEnd();
         }
     }

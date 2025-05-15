@@ -34,18 +34,21 @@ class EVoteService
         try {
             // 步驟1: 定義搜尋範圍並初步過濾使用者 (包含自身和下層，排除自動投票的用戶)
             $userIds = $this->getUserHierarchy($userId);
+
             if (empty($userIds)) {
                 return [];
             }
 
             // 步驟2: 查找相關子帳號
             $subAccounts = $this->getSubAccountsByUserIds($userIds);
+
             if (empty($subAccounts)) {
                 return [];
             }
 
             // 步驟3: 找出所有相關的股東會 (在有效投票期間內且有發放紀念品)
             $stockholderGifts = $this->sgModel->getActiveStockholderGifts();
+
             if (empty($stockholderGifts)) {
                 return [];
             }
@@ -198,7 +201,7 @@ class EVoteService
             
             foreach ($stockholderGifts as $gift) {
                 // 檢查是否存在
-                if (!$this->voteStorage->hasVoteImg($gift->id, $subAccount->id)) {
+                if (!$this->voteStorage->hasVoteImg($subAccount->idCardNum, $gift->sg_StockCode)) {
                     $stocks[] = [
                         'sgId' => $gift->id,
                         'stockCode' => $gift->sg_StockCode,
@@ -219,5 +222,27 @@ class EVoteService
         }
         
         return $result;
+    }
+    
+    /**
+     * 依據子帳號ID取得子帳號資料
+     * 
+     * @param int $saId 子帳號ID
+     * @return object|null 子帳號Entity物件或null
+     */
+    public function getSubAccount(int $saId)
+    {
+        return $this->subAccountModel->find($saId);
+    }
+    
+    /**
+     * 依據股東會禮品ID取得股東會禮品資料
+     * 
+     * @param int $sgId 股東會禮品ID
+     * @return object|null 股東會禮品Entity物件或null
+     */
+    public function getStockholderGift(int $sgId)
+    {
+        return $this->sgModel->find($sgId);
     }
 }

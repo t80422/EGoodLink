@@ -25,7 +25,8 @@ class UploadService
         }
     }
 
-    public function uploadFileForWritable($file,string $directory,string $newName){
+    public function uploadFileForWritable($file, string $directory, string $newName)
+    {
         try {
             $path = WRITEPATH . 'uploads/' . $directory;
 
@@ -35,7 +36,7 @@ class UploadService
                 }
             }
 
-            $file->move($path, $newName);
+            $file->move($path, $newName, true);
         } catch (\Exception $e) {
             throw new Exception('上傳檔案失敗:' . $e->getMessage());
         }

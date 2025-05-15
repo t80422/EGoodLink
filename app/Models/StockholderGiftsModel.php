@@ -356,9 +356,9 @@ class StockholderGiftsModel extends Model
         // 重新建立查詢，只選擇我們需要的欄位
         $builder = $this->builder()
             ->select('
-                stockholder_gifts.sg_Id,
                 stockholder_gifts.sg_StockCode,
                 stockholder_gifts.sg_StockName,
+                p.p_Id,
                 p.p_Name
             ')
             ->join(
@@ -390,7 +390,31 @@ class StockholderGiftsModel extends Model
                 ->groupEnd();
         }
 
-        return $builder->get()->getResult();
+        // 計算總筆數
+        $total = $builder->countAllResults(false);
+
+        // 處理分頁
+        $page = empty($params['page']) ? 1 : (int)$params['page'];
+        $limit = empty($params['limit']) ? 20 : (int)$params['limit'];
+        $totalPages = ceil($total / $limit);
+
+        if ($page > $totalPages && $totalPages > 0) {
+            $page = 1;
+        }
+
+        $offset = ($page - 1) * $limit;
+
+        // 取得分頁資料
+        $items = $builder->limit($limit, $offset)
+            ->get()
+            ->getResult();
+
+        return [
+            'total' => $total,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'items' => $items,
+        ];
     }
 
     public function getOrderable()
