@@ -103,7 +103,7 @@ class ShipmentController extends BaseApiController
         try {
             $params = $this->request->getGet();
             $pIds=$this->request->getVar('pIds');
-
+            log_message('debug',print_r($pIds,true));
             // 檢查是否為陣列且有資料
             if (!is_array($pIds) || empty($pIds)) {
                 return $this->errorResponse('請輸入有效的紀念品 ID 陣列');

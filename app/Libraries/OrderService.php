@@ -60,7 +60,9 @@ class OrderService
                 'label' => $name
             ];
         }, array_keys($codeTables), array_values($codeTables));
-    }    /**
+    }
+
+    /**
      * 檢查股東會子帳號投票與文件完成狀態
      *
      * @param array $stockholderGiftIds 股東會 ID 陣列
@@ -81,6 +83,11 @@ class OrderService
             foreach ($subAccounts as $sub) {
                 // 檢查是否檢查是否超過代領截止日
                 if ($sg->sg_Deadline && $sg->sg_Deadline < date('Y-m-d')) {
+                    continue;
+                }
+
+                // 檢查是否在電投期間外
+                if ($sg->sg_VotingDateStart > date('Y-m-d')) {
                     continue;
                 }
 
@@ -158,13 +165,13 @@ class OrderService
         // 保存總筆數
         $validTotal = count($valid);
         $invalidTotal = count($invalid);
-        
+
         // 限制每個陣列最多顯示500筆
         $valid = array_slice($valid, 0, 500);
         $invalid = array_slice($invalid, 0, 500);
 
         return [
-            'valid' => $valid, 
+            'valid' => $valid,
             'invalid' => $invalid,
             'validTotal' => $validTotal,
             'invalidTotal' => $invalidTotal
@@ -172,7 +179,7 @@ class OrderService
     }
 
     /**
-     * 確認委託
+     * 確認全部委託
      *
      * @return array
      */

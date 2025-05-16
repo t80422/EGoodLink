@@ -46,7 +46,7 @@ class UserModel extends Model
             'required'   => '手機為必填欄位'
         ]
     ];
-    
+
     public const ROLE_ADMIN = 1;
     public const ROLE_LOCATION = 2;
     public const ROLE_GROUP = 3;
@@ -157,7 +157,9 @@ class UserModel extends Model
 
         $this->applyFilters($builder, $params);
 
-        $builder->orderBy('u_Name', 'ASC');
+        $builder->orderBy('u_Name', 'ASC')
+            ->groupBy('u.u_Id');
+
         $total = $builder->countAllResults(false);
         $page = !empty($params['page']) ?  $params['page'] : 1;
         $limit = 20;
@@ -197,7 +199,7 @@ class UserModel extends Model
     public function getDetail($userId): ?User
     {
         $builder = $this->createBaseBuilder();
-        
+
         return $builder->where('u.u_Id', $userId)
             ->get()
             ->getFirstRow($this->returnType);
@@ -237,7 +239,7 @@ class UserModel extends Model
             ->join('roles r', 'r.r_Id = u.u_r_Id')
             ->join('locations l', 'l.l_Id = u.u_l_Id', 'left')
             ->join('users as parent', 'parent.u_Id = u.u_ParentId', 'left')
-            ->join('sub_accounts sa', 'sa.sa_u_Id = u.u_Id');
+            ->join('sub_accounts sa', 'sa.sa_u_Id = u.u_Id', 'left');
     }
 
     private function applyFilters(BaseBuilder $builder, array $params)
@@ -262,8 +264,8 @@ class UserModel extends Model
             $builder->groupStart()
                 ->like('u.u_Name', $params['keyword'])
                 ->orLike('u.u_Phone', $params['keyword'])
-                ->orLike('sa.sa_IdCardNum',$params['keyword'])
-                ->orLike('sa.sa_Name',$params['keyword'])
+                ->orLike('sa.sa_IdCardNum', $params['keyword'])
+                ->orLike('sa.sa_Name', $params['keyword'])
                 ->groupEnd();
         }
     }
@@ -294,8 +296,8 @@ class UserModel extends Model
             ->where('u_r_Id', self::ROLE_NOMAL) // 一般帳號
             ->where('u_CanAutoVote', 0) // 排除自動投票的用戶
             ->groupStart()
-                ->where('u_ParentId IS NULL', null, false) // 沒有父帳號
-                ->orWhere('u_ParentId', 0) // 或父帳號為0
+            ->where('u_ParentId IS NULL', null, false) // 沒有父帳號
+            ->orWhere('u_ParentId', 0) // 或父帳號為0
             ->groupEnd()
             ->findAll();
     }

@@ -60,6 +60,10 @@ class CreateStockholderGiftsTable extends Migration
                 'type' => 'boolean',
                 'default' => false,
             ],
+            'sg_DeadlineDate' => [
+                'type' => 'DATE',
+                'null' => true,
+            ],
         ]);
 
         $this->forge->addKey('sg_Id', true);

@@ -58,7 +58,17 @@ class StockholderGiftService
             function (StockholderGift $item) use ($documentCombinations, $entrustCounts) {
                 $row = $item->formatForList($documentCombinations);
                 $row['entrustCount'] = $entrustCounts[$item->id] ?? 0;
-                $row['checkBox'] = $item->deadlineDate >= date('Y-m-d') ? 1 : 0;
+                $chk = 0;
+                // 判斷是否可委託
+                if ($item->deadlineDate >= date('Y-m-d') && $item->votingDateStart <= date('Y-m-d')) {
+                    $chk = 1;
+                }
+                $row['checkBox'] = $chk;
+
+                // 判斷紀念品尚未公告
+                if ($item->giftStatus == StockholderGift::GIFT_STATUS_UNDECIDED) {
+                    $row['giftName'] = '尚未公告';
+                }
                 return $row;
             },
             $datas['items']

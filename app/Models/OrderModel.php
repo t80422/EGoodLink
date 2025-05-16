@@ -236,7 +236,7 @@ class OrderModel extends Model
 
         // 分頁
         $page = empty($params['page']) ? 1 : $params['page'];
-        $limit = 2;
+        $limit = 20;
         $offset = ($page - 1) * $limit;
 
         $builder->limit($limit, $offset);

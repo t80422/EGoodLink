@@ -38,7 +38,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('/', 'UserController::index'); // 列表
             $routes->get('options', 'UserController::getOptions');
             $routes->get('(:num)', 'UserController::detail/$1'); // 詳細
-            $routes->get('groupOptions', 'UserController::getGroupAccountOptions');
+            $routes->get('groupOptions', 'UserController::getGroupAccountOptions'); // 取得群組帳號選項
             $routes->post('/', 'UserController::create'); // 新增
             $routes->put('(:num)', 'UserController::edit/$1'); // 修改
             $routes->delete('(:num)', 'UserController::delete/$1');
@@ -93,7 +93,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         $routes->group('shipment', static function ($routes) {
             $routes->get('/', 'ShipmentController::index'); // 列表
             $routes->get('(:num)', 'ShipmentController::detail/$1'); // 詳細
-            $routes->get('orders', 'ShipmentController::getShippableUsers'); // 取得可出貨會員列表
+            $routes->post('orders', 'ShipmentController::getShippableUsers'); // 取得可出貨會員列表
             $routes->get('order-summary/(:num)', 'ShipmentController::getOrderSummary/$1'); // 取得用戶的委託紀念品統計
             $routes->get('export/(:num)', 'ShipmentController::export/$1'); // 匯出
             $routes->get('stock-list', 'ShipmentController::getStockList'); // 取得股東會列表
