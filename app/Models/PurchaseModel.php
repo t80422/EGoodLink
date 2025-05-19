@@ -137,9 +137,11 @@ class PurchaseModel extends Model
     private function applyFilters(array $params): BaseBuilder
     {
         $builder = $this->builder('purchases pu')
+            ->select('pu.*')
             ->join('purchase_details pd', 'pd.pd_pu_Id = pu.pu_Id')
             ->join('products p', 'p.p_Id = pd.pd_p_Id')
-            ->join('stockholder_gifts sg', 'sg.sg_Id = p.p_sg_Id');
+            ->join('stockholder_gifts sg', 'sg.sg_Id = p.p_sg_Id')
+            ->groupBy('pu.pu_Id');
 
         // 日期區間
         if (!empty($params['startDate'])) {
