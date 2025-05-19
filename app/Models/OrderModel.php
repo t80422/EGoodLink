@@ -235,7 +235,7 @@ class OrderModel extends Model
         $builder = $this->applyCommonFilters($builder, $params);
 
         // 分頁
-        $page = empty($params['page']) ? 1 : $params['page'];
+        $page = empty($params['page']) ? 1 : (int)$params['page'];
         $limit = 20;
         $offset = ($page - 1) * $limit;
 
@@ -460,6 +460,7 @@ class OrderModel extends Model
         $builder = $this->builder('orders o')
             ->select('o.o_sg_Id, COUNT(DISTINCT o.o_sa_Id) as total', false)
             ->whereIn('o.o_sg_Id', $sgIds)
+            ->where('o.o_Status', Order::STATUS_PENDING)
             ->groupBy('o.o_sg_Id');
 
         $results = $builder->get()->getResultArray();
