@@ -58,7 +58,7 @@ class VoteStorageService
 
         // 從模型取得子帳號ID列表
         $idCardNums = $this->orderModel->getIdCardNumsBySgId($sgId);
-
+        log_message('debug', 'idCardNums: ' . print_r($idCardNums, true));
         if (empty($idCardNums)) {
             throw new Exception('找不到對應的委託資料');
         }

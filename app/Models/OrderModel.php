@@ -489,7 +489,10 @@ class OrderModel extends Model
             ->select('sa.sa_IdCardNum as idCardNum')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
-            ->where('o.o_sg_Id', $sgId)
+            ->where([
+                'o.o_sg_Id' => $sgId,
+                'o.o_Status' => Order::STATUS_PENDING
+            ])
             ->orderBy('sa.sa_IdCardNum', 'ASC')
             ->get()
             ->getResultArray();
