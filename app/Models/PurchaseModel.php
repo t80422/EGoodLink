@@ -52,16 +52,11 @@ class PurchaseModel extends Model
             ->get()
             ->getResultArray();
 
-
-        // 取得進貨明細資訊
-        $puIds = array_column($items, 'pu_Id');
-        $details = $this->pdModel->getStockGiftDetails($puIds);
-
         return [
             'page' => $page,
             'totalPages' => ceil($total / $limit),
             'total' => $total,
-            'items' => $this->formatList($items, $details)
+            'items' => $this->formatList($items)
         ];
     }
 
@@ -137,11 +132,10 @@ class PurchaseModel extends Model
     private function applyFilters(array $params): BaseBuilder
     {
         $builder = $this->builder('purchases pu')
-            ->select('pu.*')
+            ->select('pu.*, pd.pd_Qty, sg.sg_StockCode, sg.sg_StockName, p.p_Name')
             ->join('purchase_details pd', 'pd.pd_pu_Id = pu.pu_Id')
             ->join('products p', 'p.p_Id = pd.pd_p_Id')
-            ->join('stockholder_gifts sg', 'sg.sg_Id = p.p_sg_Id')
-            ->groupBy('pu.pu_Id');
+            ->join('stockholder_gifts sg', 'sg.sg_Id = p.p_sg_Id');
 
         // 日期區間
         if (!empty($params['startDate'])) {
@@ -165,17 +159,26 @@ class PurchaseModel extends Model
         return $builder;
     }
 
-    private function formatList(array $items, array $details): array
+    private function formatList(array $items): array
     {
-        return array_map(function ($item) use ($details) {
+        $grouped = [];
+        foreach ($items as $item) {
             $puId = $item['pu_Id'];
-
-            return [
-                'id' => $puId,
-                'date' => $item['pu_Date'],
-                'memo' => $item['pu_Memo'],
-                'details' => $details[$puId] ?? []
+            if (!isset($grouped[$puId])) {
+                $grouped[$puId] = [
+                    'id' => $puId,
+                    'date' => $item['pu_Date'],
+                    'memo' => $item['pu_Memo'],
+                    'items' => []
+                ];
+            }
+            $grouped[$puId]['items'][] = [
+                'qty' => $item['pd_Qty'],
+                'stockCode' => $item['sg_StockCode'],
+                'stockName' => $item['sg_StockName'],
+                'productName' => $item['p_Name']
             ];
-        }, $items);
+        }
+        return array_values($grouped);
     }
 }

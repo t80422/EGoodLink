@@ -43,25 +43,16 @@ class PurchaseController extends BaseApiController
                 'startDate' => $this->request->getVar('startDate'),
                 'endDate' => $this->request->getVar('endDate'),
                 'keyword' => $this->request->getVar('keyword')
-            ];
-
+            ];            
+            
             // 取得資料
             $datas = $this->purchaseModel->getList($params);
-
-            // 格式化
-            $formatItems = array_map(function ($item) {
-                return [
-                    'id' => $item['id'],
-                    'date' => $item['date'],
-                    'memo' => $item['memo']
-                ];
-            }, $datas['items']);
 
             $response = [
                 'page' => $datas['page'],
                 'totalPages' => $datas['totalPages'],
                 'total' => $datas['total'],
-                'items' => $formatItems
+                'items' => $datas['items']
             ];
             return $this->successResponse('', $response);
         } catch (Exception $e) {

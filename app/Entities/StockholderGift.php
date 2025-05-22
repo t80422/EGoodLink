@@ -46,7 +46,7 @@ class StockholderGift extends Entity
         'stockCode' => 'sg_StockCode',
         'stockName' => 'sg_StockName',
         'meetingDate' => 'sg_MeetingDate',
-        'meetingType' => 'sg_MeetingType',
+        'meetingType' => 'sg_MeetingType', // 開會性質(0:臨時、1:常會)
         'giftStatus' => 'sg_GiftStatus', // 紀念品狀態(0:無發放、1:未決定、2:票券、3:禮品)	
         'stockPrice' => 'sg_StockPrice',
         'priceChange' => 'sg_PriceChange',
@@ -66,7 +66,7 @@ class StockholderGift extends Entity
     {
         return [
             'value' => $this->id,
-            'label' => $this->stockCode . ' ' . $this->stockName
+            'label' => $this->stockCode . ' ' . $this->stockName . ' ' . (self::CODE_TABLES['meetingType'][$this->meetingType] ?? '')
         ];
     }
 

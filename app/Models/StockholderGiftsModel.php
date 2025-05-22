@@ -328,7 +328,8 @@ class StockholderGiftsModel extends Model
             ->whereIn(
                 'sg_StockCode',
                 [
-                    '2458','3227','2371'
+                     //'5481','2458','3227','2371'
+					 '5481','2371'
                 ]
             )
             ->findAll();
