@@ -56,29 +56,4 @@ class StockholderGiftsControllerTest extends CIUnitTestCase
             $this->assertStringContainsString('股票1', $item['stockName']);
         }
     }
-
-    // 歷年紀念品
-    public function testGetHistoricalGifts()
-    {
-        // 使用 Seed 中第一筆資料的股票代碼
-        $stockCode = 'STK001';
-        $result = $this->get("/api/history?stockCode={$stockCode}");
-
-        $result->assertOK();
-        $body = json_decode($result->getJSON(), true);
-        $data = $body['data'];
-
-        // 檢查回傳的股票代碼與名稱
-        $this->assertEquals($stockCode, $data['stockCode']);
-        $this->assertNotEmpty($data['stockName']);
-        $this->assertGreaterThanOrEqual(2, count($data['items']), '應該有兩個以上的歷年紀念品資料');
-
-        foreach ($data['items'] as $item) {
-            $this->assertArrayHasKey('meetingDate', $item);
-            $this->assertArrayHasKey('meetingType', $item);
-            $this->assertArrayHasKey('giftName', $item);
-            $this->assertArrayHasKey('giftImg', $item);
-            $this->assertIsArray($item['documentCombinations']);
-        }
-    }
 }

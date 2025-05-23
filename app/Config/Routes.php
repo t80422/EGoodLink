@@ -115,14 +115,13 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('/', 'StockholderGiftsController::autoGetStockholders'); // 自動抓取股東會資訊
             $routes->put('/', 'StockholderGiftsController::updateInfo');
             $routes->get('index', 'StockholderGiftsController::index_backend'); // 列表
-            $routes->get('export-votes/(:num)', 'StockholderGiftsController::exportVotes/$1'); // 匯出電投單
             $routes->get('import', 'StockholderGiftsController::importStockholders'); // 匯入股東會資料
             $routes->post('delete-vote-images/(:num)', 'StockholderGiftsController::deleteOldImages/$1'); // 刪除舊圖
         });
 
         // 電子投票
         $routes->group('evote', static function ($routes) {
-            $routes->get('pending-votes/(:num)', 'EVoteController::getUserPendingVotes/$1'); // 查看特定用戶尚未投票的列表
+            $routes->get('pending-votes/(:num)', 'EVoteController::getUserPendingVotes/$1'); // 查看特定用戶尚未投票的列表			
         });
 
         // 訂單管理
@@ -199,4 +198,6 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->get('locations', 'LocationController::index'); // 據點列表
     $routes->get('stockOpions', 'StockholderGiftsController::getSGOptions'); // 股東會選項
     $routes->get('productOptions/(:num)', 'ProductController::getProductOptions/$1'); // 紀念品選項
+	$routes->get('export-votes/(:num)', 'StockholderGiftsController::exportVotes/$1'); // 匯出電投單
+	$routes->get('show-votes/(:segment)', 'StockholderGiftsController::show/$1'); // 匯出電投單
 });

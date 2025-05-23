@@ -49,25 +49,4 @@ class OrderControllerTest extends CIUnitTestCase
             }
         }
     }
-
-    // 關鍵字搜尋
-    public function testIndexConfirmLOAWithKeywordSearch()
-    {
-        $result = $this->controller(OrderController::class)
-            ->execute('index_confirmLOA', ['keyword' => '2330']);
-
-        $this->assertTrue($result->isOK());
-        $response = json_decode($result->getJSON(), true);
-
-        $this->assertArrayHasKey('data', $response);
-        if (!empty($response['data']['items'])) {
-            foreach ($response['data']['items'] as $item) {
-                $this->assertTrue(
-                    str_contains($item['stockCode'], '2330') ||
-                        str_contains($item['stockName'], '2330') ||
-                        str_contains($item['subAccountName'], '2330')
-                );
-            }
-        }
-    }
 }

@@ -41,8 +41,11 @@ class ShipmentModel extends Model
 
         $sequence = 1;
 
-        if ($lastNum) {
-            $sequence = (int)substr($lastNum->number, -4) + 1;
+        if ($lastNum && $lastNum->number) {
+            $lastSequence = substr($lastNum->number, -3);
+            if (is_numeric($lastSequence)) {
+                $sequence = (int)$lastSequence + 1;
+            }
         }
 
         return $prefix . str_pad($sequence, 3, '0', STR_PAD_LEFT);

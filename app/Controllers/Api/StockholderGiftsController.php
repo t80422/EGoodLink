@@ -3,6 +3,7 @@
 namespace App\Controllers\Api;
 
 use App\Entities\StockholderGift;
+use App\Libraries\JWTService;
 use App\Libraries\StockholderGiftService;
 use App\Models\DocumentModel;
 use App\Models\StockholderGiftsModel;
@@ -16,6 +17,7 @@ class StockholderGiftsController extends BaseApiController
     protected $docModel;
     private $sgSer;
     private $voteStorageService;
+    private $jwtService;
 
     public function __construct()
     {
@@ -23,6 +25,7 @@ class StockholderGiftsController extends BaseApiController
         $this->docModel = new DocumentModel();
         $this->sgSer = new StockholderGiftService();
         $this->voteStorageService = new VoteStorageService();
+        $this->jwtService = new JWTService();
     }
 
     // 列表-前台
@@ -223,7 +226,16 @@ class StockholderGiftsController extends BaseApiController
     public function exportVotes($sgId)
     {
         try {
-            return $this->voteStorageService->exportVotesToWord((int) $sgId);
+            $token = $this->request->getGet('token');
+            $user= $this->jwtService->validateToken($token);
+
+            if ($user->role != 1) {
+                return $this->errorResponse('無權限操作');
+            }
+            
+            $filePaths = $this->voteStorageService->exportVotes($sgId);
+
+            return view('PrintEotes', ['filePaths' => $filePaths]);
         } catch (\Exception $e) {
             return $this->errorResponse('匯出投票電投單失敗', $e);
         }
@@ -261,5 +273,20 @@ class StockholderGiftsController extends BaseApiController
         } catch (Exception $e) {
             return $this->errorResponse('刪除舊圖錯誤', $e);
         }
+    }
+	
+	 public function show($filename="")
+    {
+		$tmpstr=explode("_",$filename);
+		$tmpstr2=explode(".",$tmpstr[1]);
+        $path = WRITEPATH . 'uploads/votes/'.$tmpstr2[0]."/". $filename;
+
+        if (!file_exists($path)) {
+            return $this->response->setStatusCode(404);
+        }
+
+        return $this->response
+            ->setContentType('image/jpeg') // 根據圖片類型調整
+            ->setBody(file_get_contents($path));
     }
 }

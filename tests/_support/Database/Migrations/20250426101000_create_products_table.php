@@ -47,6 +47,16 @@ class CreateProductsTable extends Migration
                 'unsigned'   => true,
                 'default'    => 0,
             ],
+            'p_qty'=>[
+                'type'       => 'INT',
+                'constraint' => 11,
+                'default'    => 0,
+            ],
+            'p_UpdatedAt'=> [
+                'type'       => 'DATETIME',
+                'null'       => true,
+                'default'    => null,
+            ],
         ]);
         $this->forge->addKey('p_Id', true);
         $this->forge->addForeignKey('p_sg_Id', 'stockholder_gifts', 'sg_Id', 'CASCADE', 'CASCADE');

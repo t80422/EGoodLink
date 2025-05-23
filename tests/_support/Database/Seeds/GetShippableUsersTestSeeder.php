@@ -46,15 +46,13 @@ class GetShippableUsersTestSeeder extends Seeder
                 'p_sg_Id'      => 1,
                 'p_Name'       => '紀念品1',
                 'p_Image'      => 'gift_1.png',
-                'p_InboundQty' => 20,  // 充足庫存
-                'p_OutboundQty'=> 0
+                'p_qty'=>10,
             ],
             [
                 'p_sg_Id'      => 2,
                 'p_Name'       => '紀念品2',
                 'p_Image'      => 'gift_2.png',
-                'p_InboundQty' => 1,   // 不足庫存
-                'p_OutboundQty'=> 0
+                'p_qty'=>1,
             ]
         ];
         $this->db->table('products')->insertBatch($productData);

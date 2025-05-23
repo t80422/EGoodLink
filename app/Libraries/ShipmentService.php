@@ -43,13 +43,6 @@ class ShipmentService
                     throw new Exception('新增失敗');
                 }
 
-                // 更新訂單狀態
-                $orderIds = $this->orderModel->getIdsByUserIdAndSGIds((int)$userId, $data['sgIds']);
-
-                // 將含有 o_Id 鍵值對的複雜陣列轉換為純值陣列
-                $orderIdsSimple = array_column($orderIds, 'o_Id');
-                $this->orderModel->updatedToShipped($orderIdsSimple, $shipmentId);
-
                 // 更新紀念品庫存
                 foreach ($data['sgIds'] as $sgId) {
                     $products = $this->productModel->getBySGId($sgId);
@@ -58,8 +51,16 @@ class ShipmentService
                     // 取得數量
                     $orders = $this->orderModel->getIdsByUserIdAndSGIds($userId, [$sgId]);
                     $qty = count($orders);
+
                     $this->productService->updateInventory($product->id, -$qty, '出貨', InventoryLog::TYPE_OUT);
                 }
+
+                // 更新訂單狀態
+                $orderIds = $this->orderModel->getIdsByUserIdAndSGIds((int)$userId, $data['sgIds']);
+
+                // 將含有 o_Id 鍵值對的複雜陣列轉換為純值陣列
+                $orderIdsSimple = array_column($orderIds, 'o_Id');
+                $this->orderModel->updatedToShipped($orderIdsSimple, $shipmentId);
             }
             $this->shipmentModel->db->transComplete();
         } catch (Exception $e) {

@@ -176,6 +176,39 @@ class VoteStorageService
     }
 
     /**
+     * 在網頁上顯示投票圖片
+     *
+     * @param int $sgId 股東會ID
+     * @return array 圖片路徑陣列
+     * @throws Exception
+     */
+    public function exportVotes(int $sgId)
+    {
+        if ($sgId <= 0) {
+            throw new Exception('未提供有效的股東會ID');
+        }
+
+        // 從模型取得子帳號ID列表
+        $idCardNums = $this->orderModel->getIdCardNumsBySgId($sgId);
+
+        if (empty($idCardNums)) {
+            throw new Exception('找不到對應的委託資料');
+        }
+
+        // 生成對應的檔名與路徑
+        $stock = $this->sgModel->find($sgId);
+        $stockCode = $stock->stockCode;
+        $fileNames = $this->generateFileNames($idCardNums, $stockCode);
+        $filePaths = $this->getExistingFilePaths($stockCode, $fileNames);
+
+        if (empty($filePaths)) {
+            throw new Exception('未找到任何投票圖片');
+        }
+
+        return $filePaths;
+    }
+
+    /**
      * 生成檔名：身分證字號_股號.jpg
      */
     public function generateFileName(string $idCardNum, string $stockCode): string
@@ -213,7 +246,8 @@ class VoteStorageService
             $file = self::UPLOAD_DIR . $stockCode . DIRECTORY_SEPARATOR . $name;
 
             if (file_exists($file)) {
-                $paths[] = $file;
+                //$paths[] = $stockCode . '/' . $name;
+				$paths[] = $name;
             }
         }
         return $paths;

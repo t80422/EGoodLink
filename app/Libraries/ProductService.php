@@ -223,9 +223,12 @@ class ProductService
         ]);
 
         $product->qty = $newQty;
+        $product->updatedAt = date('Y-m-d H:i:s');
 
         if (!$this->productModel->update($productId, $product)) {
-            throw new Exception('更新庫存失敗');
+            $errors = $this->productModel->errors();
+            $errorMessage = !empty($errors) ? implode(', ', $errors) : '資料無效';
+            throw new Exception('更新庫存失敗: ' . $errorMessage);
         }
 
         if (!$this->iLogModel->insert($logData)) {
