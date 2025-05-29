@@ -20,13 +20,41 @@ class ShipmentController extends BaseApiController
         $this->sgModel = new StockholderGiftsModel();
     }
 
-    // 新增
-    public function create()
+    // 新增據點出貨
+    public function createLocation()
     {
         try {
-            $data = $this->request->getJSON(true);
+            log_message('debug','錯誤測試');    
+            $info = [
+                'date' => $this->request->getVar('date'),
+                'memo' => $this->request->getVar('memo'),
+            ];
+            $locationId = $this->request->getVar('locationId');
+            $productIds = $this->request->getVar('productIds');
 
-            $this->shipmentSer->createShipment($data);
+            $this->shipmentSer->createByLocation($info, $locationId, $productIds);
+
+            return $this->successResponse();
+        } catch (Exception $e) {
+            return $this->errorResponse('新增時發生錯誤', $e);
+        }
+    }
+
+    // 新增用戶出貨
+    public function createMember()
+    {
+        try {
+            $info = [
+                'date' => $this->request->getVar('date'),
+                'memo' => $this->request->getVar('memo'),
+            ];
+            $userId = $this->request->getVar('userId');
+            $productIds = $this->request->getVar('productIds');
+
+            log_message('debug',print_r($info, true));
+            log_message('debug',print_r($userId, true));
+            log_message('debug',print_r($productIds, true));
+            $this->shipmentSer->createByMember($info, $userId, $productIds);
 
             return $this->successResponse();
         } catch (Exception $e) {
@@ -101,15 +129,8 @@ class ShipmentController extends BaseApiController
     public function getShippableUsers()
     {
         try {
-            $params = $this->request->getGet();
-            $pIds=$this->request->getVar('pIds');
-            log_message('debug',print_r($pIds,true));
-            // 檢查是否為陣列且有資料
-            if (!is_array($pIds) || empty($pIds)) {
-                return $this->errorResponse('請輸入有效的紀念品 ID 陣列');
-            }
-
-            $result = $this->shipmentSer->getShippableUsers($pIds);
+            $params = $this->request->getJSON();
+            $result = $this->shipmentSer->getShippableUsers($params);
 
             return $this->successResponse('', $result);
         } catch (Exception $e) {
@@ -161,6 +182,19 @@ class ShipmentController extends BaseApiController
             return $this->response->download("出貨單-{$shipmentId}.xlsx", $content, true);
         } catch (Exception $e) {
             return $this->errorResponse('匯出出貨單失敗', $e);
+        }
+    }
+
+    // 取得據點出貨列表
+    public function getShippableLocations()
+    {
+        try {
+            $pIds = $this->request->getVar('pIds');
+            $result = $this->shipmentSer->getShippableLocations($pIds);
+
+            return $this->successResponse('', $result);
+        } catch (Exception $e) {
+            return $this->errorResponse('取得據點出貨列表時發生錯誤', $e);
         }
     }
 }

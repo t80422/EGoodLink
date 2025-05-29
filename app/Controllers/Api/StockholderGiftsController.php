@@ -227,12 +227,12 @@ class StockholderGiftsController extends BaseApiController
     {
         try {
             $token = $this->request->getGet('token');
-            $user= $this->jwtService->validateToken($token);
+            $user = $this->jwtService->validateToken($token);
 
             if ($user->role != 1) {
                 return $this->errorResponse('無權限操作');
             }
-            
+
             $filePaths = $this->voteStorageService->exportVotes($sgId);
 
             return view('PrintEotes', ['filePaths' => $filePaths]);
@@ -274,12 +274,12 @@ class StockholderGiftsController extends BaseApiController
             return $this->errorResponse('刪除舊圖錯誤', $e);
         }
     }
-	
-	 public function show($filename="")
+
+    public function show($filename = "")
     {
-		$tmpstr=explode("_",$filename);
-		$tmpstr2=explode(".",$tmpstr[1]);
-        $path = WRITEPATH . 'uploads/votes/'.$tmpstr2[0]."/". $filename;
+        $tmpstr = explode("_", $filename);
+        $tmpstr2 = explode(".", $tmpstr[1]);
+        $path = WRITEPATH . 'uploads/votes/' . $tmpstr2[0] . "/" . $filename;
 
         if (!file_exists($path)) {
             return $this->response->setStatusCode(404);

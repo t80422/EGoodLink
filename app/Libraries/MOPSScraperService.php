@@ -55,11 +55,10 @@ class MOPSScraperService
 
           // 計算最後買進日
           $lastBuyDate = (clone $gregorianDate)->modify('-3 days')->format('Y-m-d');
-        }
-      }
+        }      }
 
       // 提取紀念品資訊
-      if (preg_match('/＊本次股東常會(紀念品為：|未發放紀念品|尚未決定是否發放紀念品).*?(?=<br|<\/|$)/s', $htmlContent, $matches)) {
+      if (preg_match('/＊本次股東(常會|臨時會)(紀念品為：|未發放紀念品|尚未決定是否發放紀念品).*?(?=<br|<\/|$)/s', $htmlContent, $matches)) {
         $giftInfo = trim($matches[0]);
       }
 

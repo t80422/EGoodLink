@@ -12,6 +12,7 @@ use App\Models\ShipmentModel;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Config\Services;
+use Exception;
 use Tests\Support\Database\Seeds\GetShippableUsersTestSeeder;
 
 class ShipmentServiceTest extends CIUnitTestCase

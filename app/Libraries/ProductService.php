@@ -204,6 +204,15 @@ class ProductService
         return $result;
     }
 
+    /**
+     * 更新庫存
+     *
+     * @param int $productId 紀念品ID
+     * @param int $diffQty 變更數量（正數為入庫，負數為出庫）
+     * @param string $memo 備註
+     * @param int $type 庫存變更類型
+     * @throws Exception
+     */
     public function updateInventory(int $productId, int $diffQty, string $memo, int $type = InventoryLog::TYPE_IN)
     {
         $product = $this->productModel->find($productId);

@@ -232,4 +232,44 @@ class OrderController extends BaseApiController
             return $this->errorResponse('自行領取時發生錯誤', $e);
         }
     }
+
+    // 重複領取
+    public function repeatPickup()
+    {
+        try {
+            $orderIds = $this->request->getVar('orderIds');
+
+            if (empty($orderIds) || !is_array($orderIds)) {
+                return $this->errorResponse('請提供訂單 ID 陣列');
+            }
+
+            if (!$this->ordModel->batchSetRepeatPickup($orderIds)) {
+                return $this->errorResponse('無法更新訂單狀態');
+            }
+
+            return $this->successResponse();
+        } catch (Exception $e) {
+            return $this->errorResponse('重複領取時發生錯誤', $e);
+        }
+    }
+
+    // 待出貨
+    public function pending()
+    {
+        try {
+            $orderIds = $this->request->getVar('orderIds');
+
+            if (empty($orderIds) || !is_array($orderIds)) {
+                return $this->errorResponse('請提供訂單 ID 陣列');
+            }
+
+            if (!$this->ordModel->batchSetPending($orderIds)) {
+                return $this->errorResponse('無法更新訂單狀態');
+            }
+
+            return $this->successResponse();
+        } catch (Exception $e) {
+            return $this->errorResponse('重複領取時發生錯誤', $e);
+        }
+    }
 }

@@ -355,7 +355,8 @@ class StockholderGiftsModel extends Model
                 stockholder_gifts.sg_StockCode,
                 stockholder_gifts.sg_StockName,
                 p.p_Id,
-                p.p_Name
+                p.p_Name,
+                p.p_qty,
             ')
             ->join(
                 "({$latestProduct->getCompiledSelect()}) as latest",
@@ -368,7 +369,10 @@ class StockholderGiftsModel extends Model
                 'left'
             )
             ->join('orders o', 'o.o_sg_Id = stockholder_gifts.sg_Id')
-            ->where('o.o_Status', Order::STATUS_PENDING);
+            ->where([
+                'o.o_Status'=> Order::STATUS_PENDING,
+                'p.p_qty >' => 0,
+            ]);
 
         $year = date('Y');
         $startDate = $year . '-01-01';
@@ -427,5 +431,15 @@ class StockholderGiftsModel extends Model
             ->where('sg_GiftStatus >=', 2);
 
         return $builder->get()->getResult($this->returnType);
+    }
+
+    public function getByProductIds(array $productIds): array
+    {
+        $builder = $this->builder();
+        $builder->select('stockholder_gifts.*')
+            ->join('products p', 'p.p_sg_Id = stockholder_gifts.sg_Id')
+            ->whereIn('p.p_Id', $productIds);
+
+        return $builder->get()->getResult();
     }
 }

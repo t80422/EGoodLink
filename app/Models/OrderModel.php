@@ -287,34 +287,6 @@ class OrderModel extends Model
     }
 
     /**
-     * 取得指定用戶可出貨訂單
-     *
-     * @param integer $userId
-     * @return array 可出貨訂單ID陣列
-     */
-    public function getIdsByUserIdAndSGIds(int $userId, array $sgIds): array
-    {
-        if ($userId == 0) {
-            throw new Exception('未提供 UserId');
-        }
-
-        if (empty($sgIds)) {
-            throw new Exception('未提供 sgId');
-        }
-
-        return $this->builder('orders o')
-            ->select('o.o_Id')
-            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
-            ->where([
-                'sa.sa_u_Id' => $userId,
-                'o.o_Status' => Order::STATUS_PENDING
-            ])
-            ->whereIn('o.o_sg_Id', $sgIds)
-            ->get()
-            ->getResultArray();
-    }
-
-    /**
      * 將取消出貨的委託轉回待出貨
      *
      * @param string $shipmentId 出貨編號
@@ -327,6 +299,13 @@ class OrderModel extends Model
         }
 
         $this->where('o_s_Id', $shipmentId)
+            ->set('o_Status', Order::STATUS_PENDING)
+            ->update();
+    }
+
+    public function batchSetPending(array $orderIds)
+    {
+        return $this->whereIn('o_Id', $orderIds)
             ->set('o_Status', Order::STATUS_PENDING)
             ->update();
     }
@@ -360,6 +339,7 @@ class OrderModel extends Model
                 'sa.sa_u_Id' => $userId,
                 'o.o_Status' => Order::STATUS_PENDING
             ])
+            ->where('((sg.sg_LOA = 0) OR (sg.sg_LOA = 1 AND o.o_has_LOA = 1))')
             ->groupBy('sg.sg_Id, sg.sg_StockCode, sg.sg_StockName, p.p_Name')
             ->orderBy('sg.sg_StockCode', 'ASC');
 
@@ -459,8 +439,10 @@ class OrderModel extends Model
 
         $builder = $this->builder('orders o')
             ->select('o.o_sg_Id, COUNT(DISTINCT o.o_sa_Id) as total', false)
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
             ->whereIn('o.o_sg_Id', $sgIds)
             ->where('o.o_Status', Order::STATUS_PENDING)
+            ->where('((sg.sg_LOA = 0) OR (sg.sg_LOA = 1 AND o.o_has_LOA = 1))')
             ->groupBy('o.o_sg_Id');
 
         $results = $builder->get()->getResultArray();
@@ -493,6 +475,7 @@ class OrderModel extends Model
                 'o.o_sg_Id' => $sgId,
                 'o.o_Status' => Order::STATUS_PENDING
             ])
+            ->where('((sg.sg_LOA = 0) OR (sg.sg_LOA = 1 AND o.o_has_LOA = 1))')
             ->orderBy('sa.sa_IdCardNum', 'ASC')
             ->get()
             ->getResultArray();
@@ -597,50 +580,200 @@ class OrderModel extends Model
             ->update();
     }
 
-    /**
-     * 根據股東會 ID 取得需要的使用者列表
-     *
-     * @param array $sgIds 股東會 ID 陣列
-     * @return array 使用者列表
-     */
-    public function getRequireUserBySGIds(array $sgIds): array
+    public function batchSetRepeatPickup(array $orderIds)
     {
-        if (empty($sgIds)) {
+        return $this->whereIn('o_Id', $orderIds)
+            ->set('o_Status', Order::STATUS_REPEAT)
+            ->update();
+    }
+
+    /**
+     * 取得可出貨的訂單列表
+     *
+     * @param array $sgId 股東會 ID 陣列
+     * @return array 可出貨訂單列表
+     */
+    public function getShippableOrdersBySGIdsAndUserId(array $sgIds, int $userId): array
+    {
+        return $this->builder('orders o')
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->whereIn('sg.sg_Id', $sgIds)
+            ->where([
+                'sa.sa_u_Id' => $userId,
+                'o.o_Status' => Order::STATUS_PENDING
+            ])
+            ->where('((sg.sg_LOA = 0) OR (sg.sg_LOA = 1 AND o.o_has_LOA = 1))')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * 取得據點的訂單需求
+     *
+     * @param array $pIds 產品編號陣列
+     * @return array 據點需求列表
+     */
+    public function getLocationOrderDemands(array $pIds): array
+    {
+        if (empty($pIds)) {
             return [];
         }
 
-        // 查詢每個使用者對每個股東會的子帳號總數
+        // 查詢據點需求統計
         $builder = $this->builder('orders o')
-            ->select('u.u_Id, u.u_Name, u.u_Phone, o.o_sg_Id, COUNT(DISTINCT sa.sa_Id) as totalSubAccounts', false)
+            ->select('
+                u.u_l_Id,
+                l.l_Name,
+                sg.sg_StockName,
+                p.p_Id,
+                p.p_Name,
+                COUNT(*) as qty
+            ')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->join('users u', 'u.u_Id = sa.sa_u_Id')
-            ->whereIn('o.o_sg_Id', $sgIds)
-            ->groupBy('u.u_Id, u.u_Name, u.u_Phone, o.o_sg_Id');
+            ->join('locations l', 'l.l_Id = u.u_l_Id')
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->join('products p', 'p.p_sg_Id = sg.sg_Id')
+            ->whereIn('p.p_Id', $pIds)
+            ->where('o.o_Status', Order::STATUS_PENDING)
+            ->where('((sg.sg_LOA = 0) OR (sg.sg_LOA = 1 AND o.o_has_LOA = 1))')
+            ->groupBy('u.u_l_Id, l.l_Name, p.p_Id, p.p_Name')
+            ->orderBy('u.u_l_Id', 'ASC')
+            ->orderBy('p.p_Name', 'ASC');
 
         $results = $builder->get()->getResultArray();
 
-        // 組織成需要的格式
-        $formattedResults = [];
-        foreach ($results as $row) {
-            $userId = $row['u_Id'];
-            $sgId = $row['o_sg_Id'];
-            $totalSubAccounts = (int)$row['totalSubAccounts'];
-            $userName = $row['u_Name'];
-            $userPhone = $row['u_Phone'];
+        // 組織成所需的格式
+        $locationDemands = [];
 
-            if (!isset($formattedResults[$userId])) {
-                $formattedResults[$userId] = [
-                    'info' => [
-                        'name' => $userName,
-                        'phone' => $userPhone
-                    ],
-                    'sgIds' => []
+        foreach ($results as $row) {
+            $locationId = $row['u_l_Id'];
+            $qty = (int)$row['qty'];
+
+            // 如果該據點還沒有記錄，建立新的據點記錄
+            if (!isset($locationDemands[$locationId])) {
+                $locationDemands[$locationId] = [
+                    'locationName' => $row['l_Name'],
+                    'demands' => []
                 ];
             }
 
-            $formattedResults[$userId]['sgIds'][$sgId] = $totalSubAccounts;
+            // 新增產品需求
+            $locationDemands[$locationId]['demands'][] = [
+                'stockName' => $row['sg_StockName'],
+                'productId' => $row['p_Id'],
+                'productName' => $row['p_Name'],
+                'qty' => $qty
+            ];
         }
 
-        return $formattedResults;
+        // 轉換成陣列格式並返回
+        return $locationDemands;
+    }
+
+    /**
+     * 取得指定據點底下的帳號對商品的需求
+     *
+     * @param int $locationId 據點 ID
+     * @param array $pIds 產品編號陣列 (必填)
+     * @return array 據點帳號需求列表
+     */
+    public function getLocationAccountOrderDemands(int $locationId, array $pIds): array
+    {
+        if (empty($pIds)) {
+            return [];
+        }
+
+        // 查詢據點帳號需求統計
+        $builder = $this->builder('orders o')
+            ->select('
+                u.u_Id,
+                u.u_Name,
+                r.r_Name,
+                sg.sg_StockName,
+                p.p_Id,
+                p.p_Name,
+                COUNT(*) as qty
+            ')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->join('users u', 'u.u_Id = sa.sa_u_Id')
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->join('products p', 'p.p_sg_Id = sg.sg_Id')
+            ->join('roles r', 'r.r_Id = u.u_r_Id')
+            ->where('u.u_l_Id', $locationId)
+            ->whereIn('p.p_Id', $pIds)
+            ->where('o.o_Status', Order::STATUS_PENDING)
+            ->where('((sg.sg_LOA = 0) OR (sg.sg_LOA = 1 AND o.o_has_LOA = 1))')
+            ->groupBy('u.u_Id, u.u_Name, u.u_r_Id, sg.sg_StockName, p.p_Id, p.p_Name')
+            ->orderBy('u.u_Id', 'ASC')
+            ->orderBy('p.p_Name', 'ASC');
+
+        $results = $builder->get()->getResultArray();
+
+        // 組織成所需的格式
+        $accountDemands = [];
+
+        foreach ($results as $row) {
+            $userId = $row['u_Id'];
+            $qty = (int)$row['qty'];
+
+            // 如果該帳號還沒有記錄，建立新的帳號記錄
+            if (!isset($accountDemands[$userId])) {
+                $accountDemands[$userId] = [
+                    'u_Name' => $row['u_Name'],
+                    'type' => $row['r_Name'],
+                    'demands' => []
+                ];
+            }
+
+            // 新增產品需求
+            $accountDemands[$userId]['demands'][] = [
+                'sg_StockName' => $row['sg_StockName'],
+                'p_Id' => (int)$row['p_Id'],
+                'p_Name' => $row['p_Name'],
+                'p_qty' => $qty
+            ];
+        }
+
+        // 轉換成陣列格式並返回
+        return $accountDemands;
+    }
+
+    public function getShippabeleOrdersBySGIdsAndLocationId(array $sgIds, int $locationId): array
+    {
+        return $this->builder('orders o')
+            ->select('
+                o.*
+            ')
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->join('users u', 'u.u_Id = sa.sa_u_Id')
+            ->whereIn('sg.sg_Id', $sgIds)
+            ->where([
+                'u.u_l_Id' => $locationId,
+                'o.o_Status' => Order::STATUS_PENDING
+            ])
+            ->where('((sg.sg_LOA = 0) OR (sg.sg_LOA = 1 AND o.o_has_LOA = 1))')
+            ->get()
+            ->getResultArray();
+    }
+
+    public function getShippableOrdersBySGIdsAndGroupId(array $sgIds, int $groupId): array
+    {
+        return $this->builder('orders o')
+            ->select('o.*')
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->join('users u', 'u.u_Id = sa.sa_u_Id')
+            ->whereIn('sg.sg_Id', $sgIds)
+            ->where('o.o_Status', Order::STATUS_PENDING)
+            ->groupStart()
+            ->where('u.u_Id', $groupId)  // 群組帳號本身
+            ->orWhere('u.u_ParentId', $groupId)  // 群組底下的帳號
+            ->groupEnd()
+            ->where('((sg.sg_LOA = 0) OR (sg.sg_LOA = 1 AND o.o_has_LOA = 1))')
+            ->get()
+            ->getResultArray();
     }
 }

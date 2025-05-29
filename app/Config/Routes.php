@@ -93,11 +93,13 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         $routes->group('shipment', static function ($routes) {
             $routes->get('/', 'ShipmentController::index'); // 列表
             $routes->get('(:num)', 'ShipmentController::detail/$1'); // 詳細
-            $routes->post('orders', 'ShipmentController::getShippableUsers'); // 取得可出貨會員列表
             $routes->get('order-summary/(:num)', 'ShipmentController::getOrderSummary/$1'); // 取得用戶的委託紀念品統計
             $routes->get('export/(:num)', 'ShipmentController::export/$1'); // 匯出
             $routes->get('stock-list', 'ShipmentController::getStockList'); // 取得股東會列表
-            $routes->post('/', 'ShipmentController::create');
+            $routes->post('create-location', 'ShipmentController::createLocation'); // 新增據點出貨
+            $routes->post('create-member', 'ShipmentController::createMember'); // 新增會員出貨
+            $routes->post('orders', 'ShipmentController::getShippableUsers'); // 取得可出貨會員列表
+            $routes->post('get-location-list', 'ShipmentController::getShippableLocations'); // 取得據點出貨列表
             $routes->put('(:num)', 'ShipmentController::edit/$1');
             $routes->delete('(:num)', 'ShipmentController::delete/$1');
         });
@@ -130,6 +132,8 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
             $routes->get('index', 'OrderController::index_admin'); // 列表
             $routes->post('/', 'OrderController::submit'); // 委託書確認送出
             $routes->put('/', 'OrderController::selfPickup'); // 自行領取
+            $routes->put('pending', 'OrderController::pending'); // 待出貨
+            $routes->put('repeatPickup', 'OrderController::repeatPickup'); // 重複領取
             $routes->delete('(:num)', 'OrderController::delete/$1'); // 刪除
         });
     });

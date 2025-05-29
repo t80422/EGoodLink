@@ -123,12 +123,34 @@ class ProductModel extends Model
             ->groupBy('p_sg_Id')
             ->get()
             ->getResult();
-        
+
         $inventory = [];
         foreach ($results as $row) {
             $inventory[$row->p_sg_Id] = $row->stock;
         }
-        
+
+        return $inventory;
+    }
+
+    /**
+     * 取得紀念品的庫存數量，以p_Id為key，stock為value
+     *
+     * @param array $ids 紀念品Id陣列
+     * @return array key => p_Id, value => 庫存數量
+     */
+    public function getInventoryByIds(array $ids)
+    {
+        $result = $this->builder()
+            ->select('p_Id, p_qty')
+            ->whereIn('p_Id', $ids)
+            ->get()
+            ->getResult();
+
+        $inventory = [];
+
+        foreach ($result as $row) {
+            $inventory[$row->p_Id] = $row->p_qty;
+        }
         return $inventory;
     }
 

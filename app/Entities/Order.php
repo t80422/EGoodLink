@@ -18,14 +18,16 @@ class Order extends Entity
     ];
 
     // 訂單狀態常數定義
-    public const STATUS_PENDING = 0;     // 待出貨
-    public const STATUS_SHIPPED = 1;     // 出貨
-    public const STATUS_SELF_PICKUP = 2; // 自行出貨
+    public const STATUS_PENDING = 0;
+    public const STATUS_SHIPPED = 1;
+    public const STATUS_SELF_PICKUP = 2;
+    public const STATUS_REPEAT = 3;
 
     public const STATUS_NAMES = [
         self::STATUS_PENDING => '待出貨',
         self::STATUS_SHIPPED => '出貨',
-        self::STATUS_SELF_PICKUP => '自行出貨'
+        self::STATUS_SELF_PICKUP => '自行出貨',
+        self::STATUS_REPEAT => '重複領取',
     ];
 
     public function formatShippableUser(): array
