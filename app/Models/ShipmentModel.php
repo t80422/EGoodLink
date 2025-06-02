@@ -14,7 +14,8 @@ class ShipmentModel extends Model
     protected $allowedFields    = [
         's_Number',
         's_Date',
-        's_Memo'
+        's_Memo',
+        's_name'
     ];
 
     protected $validationRules      = [
@@ -55,9 +56,7 @@ class ShipmentModel extends Model
     {
         $builder = $this->builder('shipments s')
             ->select('
-            s.*,
-            MAX(u.u_Name) as userName,
-            MAX(u.u_Phone) as phone
+            s.*
         ')
             ->join('orders o', 'o.o_s_Id = s.s_Id')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')

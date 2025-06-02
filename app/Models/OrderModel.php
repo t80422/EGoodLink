@@ -776,4 +776,17 @@ class OrderModel extends Model
             ->get()
             ->getResultArray();
     }
+
+    public function getByShipmentId(int $shipmentId): array
+    {
+        return $this->builder('orders o')
+            ->select('u.u_Name, sa.sa_Name, sg.sg_StockName, p.p_Name')
+            ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
+            ->join('users u', 'u.u_Id = sa.sa_u_Id')
+            ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
+            ->join('products p', 'p.p_sg_Id = sg.sg_Id AND p.p_Id = (SELECT MAX(p_Id) FROM products WHERE p_sg_Id = sg.sg_Id)')
+            ->where('o_s_Id', $shipmentId)
+            ->get()
+            ->getResultArray();
+    }
 }

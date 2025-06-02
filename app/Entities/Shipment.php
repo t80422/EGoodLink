@@ -11,7 +11,8 @@ class Shipment extends Entity
         'number' => 's_Number',
         'date' => 's_Date',
         'memo' => 's_Memo',
-        'createdAt' => 's_CreatedAt'
+        'createdAt' => 's_CreatedAt',
+        'name' => 's_name'
     ];
 
     public function formatForList()

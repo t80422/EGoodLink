@@ -4,6 +4,7 @@ namespace App\Libraries;
 
 use App\Entities\InventoryLog;
 use App\Entities\Shipment;
+use App\Models\LocationModel;
 use App\Models\OrderModel;
 use App\Models\ProductModel;
 use App\Models\ShipmentModel;
@@ -17,6 +18,7 @@ class ShipmentService
     private $productModel;
     private $userModel;
     private $productService;
+    private $locationModel;
 
     public function __construct()
     {
@@ -25,6 +27,7 @@ class ShipmentService
         $this->productModel = new ProductModel();
         $this->productService = new ProductService();
         $this->userModel = new UserModel();
+        $this->locationModel = new LocationModel();
     }
 
     public function createShipment(array $info, array $orders, array $products)
@@ -34,7 +37,8 @@ class ShipmentService
             $shipment = new Shipment([
                 'number' => $this->shipmentModel->generateShipmentNum(),
                 'date' => $info['date'],
-                'memo' => $info['memo']
+                'memo' => $info['memo'],
+                'name' => $info['name']
             ]);
 
             $shipmentId = $this->shipmentModel->insert($shipment);
@@ -57,7 +61,7 @@ class ShipmentService
                 // 更新紀念品庫存
                 $qty = count($orderByProduct);
 
-                if ($qty < $inventory) {
+                if ($qty <= $inventory) {
                     $this->productService->updateInventory($product->id, -$qty, '出貨', InventoryLog::TYPE_OUT);
                 } else {
                     throw new Exception('庫存不足');
@@ -79,9 +83,14 @@ class ShipmentService
                 return $product->sgId;
             }, $products);
 
+            // 取得據點名稱
+            $location = $this->locationModel->find($locationId);
+            $info['name'] = $location->name;
+
             $orders = $this->orderModel->getShippabeleOrdersBySGIdsAndLocationId($sgIds, $locationId);
 
             $this->createShipment($info, $orders, $products);
+            $this->shipmentModel->db->transComplete();
         } catch (Exception $e) {
             $this->shipmentModel->db->transRollback();
             throw $e;
@@ -136,21 +145,17 @@ class ShipmentService
             throw new Exception('找不到指定資料');
         }
 
-        // 取得用戶資訊
-        $userInfo = $this->shipmentModel->getUserInfo($id);
-
-        // 取得紀念品明細
-        $items = $this->shipmentModel->getProductDetails($id);
+        // 取得明細
+        $orders = $this->orderModel->getByShipmentId($id);
 
         return [
             'id' => $shipment->id,
             'number' => $shipment->number,
             'date' => $shipment->date,
             'memo' => $shipment->memo,
+            'name' => $shipment->name,
             'createdAt' => $shipment->createdAt,
-            'userName' => $userInfo['userName'],
-            'phone' => $userInfo['phone'],
-            'items' => $items
+            'items' => $orders
         ];
     }
 

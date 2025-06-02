@@ -23,8 +23,7 @@ class ShipmentController extends BaseApiController
     // 新增據點出貨
     public function createLocation()
     {
-        try {
-            log_message('debug','錯誤測試');    
+        try { 
             $info = [
                 'date' => $this->request->getVar('date'),
                 'memo' => $this->request->getVar('memo'),
