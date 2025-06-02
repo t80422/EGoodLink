@@ -209,7 +209,10 @@ class EVoteService
                     ];
                 }
             }
-            
+            //edit by kevin 20250531
+			// 根據 stockCode 排序（升序）
+			array_multisort(array_column($stocks, "stockCode"), SORT_ASC, $stocks);
+
             // 只有當有未投票的股票時才添加此身分證字號
             if (!empty($stocks)) {
                 $result[] = [

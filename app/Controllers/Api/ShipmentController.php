@@ -48,13 +48,10 @@ class ShipmentController extends BaseApiController
                 'date' => $this->request->getVar('date'),
                 'memo' => $this->request->getVar('memo'),
             ];
-            $userId = $this->request->getVar('userId');
+            $userIds = $this->request->getVar('userIds');
             $productIds = $this->request->getVar('productIds');
 
-            log_message('debug',print_r($info, true));
-            log_message('debug',print_r($userId, true));
-            log_message('debug',print_r($productIds, true));
-            $this->shipmentSer->createByMember($info, $userId, $productIds);
+            $this->shipmentSer->createByMember($info, $userIds, $productIds);
 
             return $this->successResponse();
         } catch (Exception $e) {

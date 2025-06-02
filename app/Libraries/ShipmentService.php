@@ -7,7 +7,6 @@ use App\Entities\Shipment;
 use App\Models\OrderModel;
 use App\Models\ProductModel;
 use App\Models\ShipmentModel;
-use App\Models\StockholderGiftsModel;
 use App\Models\UserModel;
 use Exception;
 
@@ -17,7 +16,6 @@ class ShipmentService
     protected $orderModel;
     private $productModel;
     private $userModel;
-    private $sgModel;
     private $productService;
 
     public function __construct()
@@ -27,13 +25,10 @@ class ShipmentService
         $this->productModel = new ProductModel();
         $this->productService = new ProductService();
         $this->userModel = new UserModel();
-        $this->sgModel = new StockholderGiftsModel();
     }
 
     public function createShipment(array $info, array $orders, array $products)
     {
-        $this->shipmentModel->db->transStart();
-
         try {
             // 新增出貨單
             $shipment = new Shipment([
@@ -45,10 +40,15 @@ class ShipmentService
             $shipmentId = $this->shipmentModel->insert($shipment);
 
             foreach ($products as $product) {
+                $inventory = $product->qty;
                 $sgId = $product->sgId;
                 $orderByProduct = array_filter($orders, function ($order) use ($sgId) {
                     return $order['o_sg_Id'] == $sgId;
                 });
+
+                if (empty($orderByProduct)) {
+                    continue;
+                }
 
                 // 更新訂單狀態
                 $orderIds = array_column($orderByProduct, 'o_Id');
@@ -56,7 +56,63 @@ class ShipmentService
 
                 // 更新紀念品庫存
                 $qty = count($orderByProduct);
-                $this->productService->updateInventory($product->id, -$qty, '出貨', InventoryLog::TYPE_OUT);
+
+                if ($qty < $inventory) {
+                    $this->productService->updateInventory($product->id, -$qty, '出貨', InventoryLog::TYPE_OUT);
+                } else {
+                    throw new Exception('庫存不足');
+                }
+            }
+        } catch (Exception $e) {
+            throw $e;
+        }
+    }
+
+    public function createByLocation(array $info, int $locationId, array $productIds)
+    {
+        $this->shipmentModel->db->transStart();
+
+        try {
+            // 取得紀念品資訊
+            $products = $this->productModel->find($productIds);
+            $sgIds = array_map(function ($product) {
+                return $product->sgId;
+            }, $products);
+
+            $orders = $this->orderModel->getShippabeleOrdersBySGIdsAndLocationId($sgIds, $locationId);
+
+            $this->createShipment($info, $orders, $products);
+        } catch (Exception $e) {
+            $this->shipmentModel->db->transRollback();
+            throw $e;
+        }
+    }
+
+    public function createByMember(array $info, array $userIds, array $productIds)
+    {
+        $this->shipmentModel->db->transStart();
+
+        try {
+            // 取得紀念品資訊
+            $products = $this->productModel->find($productIds);
+            $sgIds = array_map(function ($product) {
+                return $product->sgId;
+            }, $products);
+
+            // 取得用戶資訊
+            $users = $this->userModel->find($userIds);
+
+            $orders = [];
+
+            foreach ($users as $user) {
+                // 判斷是否為群組帳號
+                if ($user->roleId == UserModel::ROLE_GROUP) {
+                    $orders = $this->orderModel->getShippableOrdersBySGIdsAndGroupId($sgIds, $user->id);
+                } else {
+                    $orders = $this->orderModel->getShippableOrdersBySGIdsAndUserId($sgIds, $user->id);
+                }
+
+                $this->createShipment($info, $orders, $products);
             }
 
             $this->shipmentModel->db->transComplete();
@@ -64,42 +120,6 @@ class ShipmentService
             $this->shipmentModel->db->transRollback();
             throw $e;
         }
-    }
-
-    public function createByLocation(array $info, int $locationId, array $productIds)
-    {
-        // 取得紀念品資訊
-        $products = $this->productModel->find($productIds);
-        $sgIds = array_map(function ($product) {
-            return $product->sgId;
-        }, $products);
-
-        $orders = $this->orderModel->getShippabeleOrdersBySGIdsAndLocationId($sgIds, $locationId);
-
-        $this->createShipment($info, $orders, $products);
-    }
-
-    public function createByMember(array $info, int $userId, array $productIds)
-    {
-        // 取得紀念品資訊
-        $products = $this->productModel->find($productIds);
-        $sgIds = array_map(function ($product) {
-            return $product->sgId;
-        }, $products);
-
-        // 取得用戶資訊
-        $user = $this->userModel->find($userId);
-
-        $orders = [];
-
-        // 判斷是否為群組帳號
-        if ($user->roleId == UserModel::ROLE_GROUP) {
-            $orders = $this->orderModel->getShippableOrdersBySGIdsAndGroupId($sgIds, $userId);
-        }else {
-            $orders = $this->orderModel->getShippableOrdersBySGIdsAndUserId($sgIds, $userId, true);
-        }
-
-        $this->createShipment($info, $orders, $products);
     }
 
     public function getList($params = []): ?array
