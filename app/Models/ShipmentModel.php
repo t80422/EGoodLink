@@ -56,7 +56,8 @@ class ShipmentModel extends Model
     {
         $builder = $this->builder('shipments s')
             ->select('
-            s.*
+            s.*,
+            COUNT(o.o_Id) AS order_count
         ')
             ->join('orders o', 'o.o_s_Id = s.s_Id')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')

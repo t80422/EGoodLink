@@ -114,6 +114,7 @@ class ShipmentService
             $orders = [];
 
             foreach ($users as $user) {
+                $info['name'] = $user->name;
                 // 判斷是否為群組帳號
                 if ($user->roleId == UserModel::ROLE_GROUP) {
                     $orders = $this->orderModel->getShippableOrdersBySGIdsAndGroupId($sgIds, $user->id);
@@ -169,7 +170,8 @@ class ShipmentService
 
         $shipment->fill([
             'date' => $data['date'] ?? $shipment->date,
-            'memo' => $data['memo'] ?? $shipment->memo
+            'memo' => $data['memo'] ?? $shipment->memo,
+            'name' => $data['name'] ?? $shipment->name
         ]);
 
         $this->shipmentModel->update($id, $shipment);
