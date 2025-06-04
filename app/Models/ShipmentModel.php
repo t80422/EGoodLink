@@ -63,7 +63,7 @@ class ShipmentModel extends Model
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->join('users u', 'u.u_Id = sa.sa_u_Id')
             ->groupBy('s.s_Id')
-            ->orderBy('s.s_Date', 'DESC');
+            ->orderBy('s.s_CreatedAt', 'DESC');
 
         // 關鍵字
         if (!empty($params['keyword'])) {
