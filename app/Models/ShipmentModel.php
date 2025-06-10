@@ -73,6 +73,7 @@ class ShipmentModel extends Model
                 ->like('s_Number', $keyword)
                 ->orLike('u_Name', $keyword)
                 ->orLike('u_Phone', $keyword)
+                ->orLike('s_Memo', $keyword)
                 ->groupEnd();
         }
 
