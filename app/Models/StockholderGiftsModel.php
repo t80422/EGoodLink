@@ -325,7 +325,8 @@ class StockholderGiftsModel extends Model
         return $this->where('sg_VotingDateStart <=', $today)
             ->where('sg_VotingDateEnd >=', $today)
             ->where('sg_GiftStatus >=', 2)
-            ->whereIn(
+            /*
+			->whereIn(
                 'sg_StockCode',
                 [
 '1201','1203','1217','1220','1225','1517','1540','1570','1591','1737',
@@ -340,7 +341,7 @@ class StockholderGiftsModel extends Model
 '6547','6586','6672','6727','6786','6793','6876','6885','7719','7769',
 '8054','8071','8104','8358','8436','9902','9914'
                 ]
-            )
+            )*/
             ->findAll();
     }
 

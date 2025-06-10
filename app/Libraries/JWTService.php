@@ -11,7 +11,7 @@ class JWTService
     private $key;
 
     // Token 過期時間
-    private  $expiration = 1 * 60 * 60; 
+    private  $expiration = 2 * 60 * 60; 
 
     public function __construct()
     {
