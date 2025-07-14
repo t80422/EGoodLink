@@ -289,6 +289,7 @@ class ShipmentService
     {
         // 取得出貨單主檔
         $shipment = $this->shipmentModel->find($shipmentId);
+
         if (! $shipment) {
             throw new \Exception('找不到指定的出貨單');
         }
@@ -300,6 +301,7 @@ class ShipmentService
         $orderCount = $this->orderModel
             ->where('o_s_Id', $shipmentId)
             ->countAllResults(false);
+
 
         // 取得戶名、收件人、電話與地址
         $userInfo = $this->shipmentModel->getExportUserInfo($shipmentId) ?? [];
@@ -314,8 +316,10 @@ class ShipmentService
             ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
             ->join('sub_accounts sa', 'sa.sa_Id = o.o_sa_Id')
             ->where('o.o_s_Id', $shipmentId)
+            ->orderBy('sg.sg_StockCode', 'ASC')
             ->get()
             ->getResultArray();
+
         // 組合為 stock 與 accountName
         $orders = array_map(function ($row) {
             return [
@@ -330,9 +334,7 @@ class ShipmentService
             'recipientName'    => $userInfo['userName'] ?? '',
             'recipientPhone'   => $userInfo['phone'] ?? '',
             'recipientAddress' => $userInfo['address'] ?? '',
-            // sequential orders for first dynamic block
             'orders'           => $orders,
-            // products items for second dynamic block
             'items'            => $items,
         ];
     }

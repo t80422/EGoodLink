@@ -4,9 +4,6 @@ namespace App\Libraries;
 
 use App\Models\OrderModel;
 use App\Models\StockholderGiftsModel;
-use PhpOffice\PhpWord\PhpWord;
-use PhpOffice\PhpWord\IOFactory;
-use PhpOffice\PhpWord\SimpleType\Jc;
 use Exception;
 use CodeIgniter\HTTP\Files\UploadedFile;
 
@@ -16,24 +13,6 @@ class VoteStorageService
      * 投票圖片儲存目錄
      */
     private const UPLOAD_DIR = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . 'votes' . DIRECTORY_SEPARATOR;
-    /**
-     * 表格單元格寬度 (twips)
-     */
-    private const CELL_WIDTH = 6600;
-
-    /**
-     * 表格單元格高度 (twips)
-     */
-    private const CELL_HEIGHT = 2850;
-    /**
-     * 圖片與單元格的邊距比例（1 表示圖片可填滿單元格的 100%）
-     */
-    private const IMAGE_CELL_RATIO = 1;
-
-    /**
-     * twips 到像素的轉換比例 (1 twip = 0.0667 pixels)
-     */
-    private const TWIPS_TO_PX = 0.0667;
 
     protected $orderModel;
     private $sgModel;

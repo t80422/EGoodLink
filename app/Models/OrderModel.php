@@ -228,6 +228,7 @@ class OrderModel extends Model
                 o.o_Status status,
                 sg.sg_StockCode stockCode,
                 sg.sg_StockName stockName,
+                sg.sg_MeetingType meetingType,
                 u.u_Name userName,
                 sa.sa_Name subAccountName
             ');
@@ -246,6 +247,7 @@ class OrderModel extends Model
         // 格式化狀態顯示
         foreach ($items as &$item) {
             $item['status'] = Order::STATUS_NAMES[$item['status']];
+            $item['meetingType'] = StockholderGift::CODE_TABLES['meetingType'][$item['meetingType']] ?? "";
         }
 
         return [

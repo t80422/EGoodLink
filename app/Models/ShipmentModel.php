@@ -137,6 +137,7 @@ class ShipmentModel extends Model
             ->join('stockholder_gifts sg', 'sg.sg_Id = o.o_sg_Id')
             ->join('products p', 'p.p_sg_Id = o.o_sg_Id')
             ->where('o.o_s_Id', $shipmentId)
+            ->orderBy('sg.sg_StockCode', 'ASC')
             ->groupBy('p.p_Id')
             ->get()
             ->getResultArray();
