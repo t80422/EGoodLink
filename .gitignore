@@ -4,7 +4,8 @@ debugbar/
 
 # 忽略設定資料夾
 .vscode/
-/.cursor/
+.cursor
+.github
 
 # 忽略 node_modules 資料夾
 node_modules/
@@ -21,4 +22,3 @@ public/
 uploads/
 /.cursorignore
 /build/
-.github

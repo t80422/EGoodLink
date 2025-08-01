@@ -17,23 +17,23 @@
 				'u_Name' => [
 					'type'       => 'VARCHAR',
 					'constraint' => '100',
-					'null'       => false,
+					'null'       => true,
 				],
 				'u_Account' => [
 					'type'       => 'VARCHAR',
 					'constraint' => '100',
-					'null'       => false,
+					'null'       => true,
 				],
 				'u_Password' => [
 					'type'       => 'VARCHAR',
 					'constraint' => '255',
-					'null'       => false,
+					'null'       => true,
 				],
 				'u_r_Id' => [
 					'type'       => 'INT',
 					'constraint' => 11,
 					'unsigned'   => true,
-					'null'       => false,
+					'null'       => true,
 				],
 				'u_Verified' => [
 					'type'       => 'TINYINT',

@@ -380,7 +380,7 @@ class StockholderGiftsModel extends Model
             )
             ->join('orders o', 'o.o_sg_Id = stockholder_gifts.sg_Id')
             ->where([
-                'o.o_Status'=> Order::STATUS_PENDING,
+                'o.o_Status' => Order::STATUS_PENDING,
                 'p.p_qty >' => 0,
             ]);
 
@@ -405,7 +405,7 @@ class StockholderGiftsModel extends Model
 
         // 處理分頁
         $page = empty($params['page']) ? 1 : (int)$params['page'];
-        $limit = empty($params['limit']) ? 20 : (int)$params['limit'];
+        $limit =  50;
         $totalPages = ceil($total / $limit);
 
         if ($page > $totalPages && $totalPages > 0) {
@@ -418,7 +418,6 @@ class StockholderGiftsModel extends Model
         $items = $builder->limit($limit, $offset)
             ->get()
             ->getResult();
-
         return [
             'total' => $total,
             'page' => $page,

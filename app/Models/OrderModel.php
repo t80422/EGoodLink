@@ -708,7 +708,7 @@ class OrderModel extends Model
             ->where('o.o_Status', Order::STATUS_PENDING)
             ->where('((sg.sg_LOA = 0) OR (sg.sg_LOA = 1 AND o.o_has_LOA = 1))')
             ->groupBy('u.u_Id, u.u_Name, u.u_r_Id, sg.sg_StockName, p.p_Id, p.p_Name')
-            ->orderBy('u.u_Id', 'ASC')
+            ->orderBy('u.u_ParentId', 'ASC')
             ->orderBy('p.p_Name', 'ASC');
 
         $results = $builder->get()->getResultArray();

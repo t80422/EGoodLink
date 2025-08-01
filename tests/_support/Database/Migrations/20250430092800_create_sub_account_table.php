@@ -18,13 +18,13 @@ class CreateSubAccountsTable extends Migration
             'sa_Name'   => [
                 'type'       => 'VARCHAR',
                 'constraint' => 50,
-                'null'       => false,
+                'null'       => true,
             ],
             'sa_u_Id'    => [
                 'type'       => 'INT',
                 'constraint' => 11,
                 'unsigned'   => true,
-                'null'       => false,
+                'null'       => true,
             ],
         ]);
 
