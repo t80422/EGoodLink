@@ -116,8 +116,8 @@ class StockholderGiftService
     public function getSGOptions(): array
     {
         // 獲取當年的股東會資訊
-        $datas = $this->sgModel->getByYear(date("Y"));
-
+        // $datas = $this->sgModel->getByYear(date("Y"));
+        $datas = $this->sgModel->getNewestSG();
         // 將每項資料格式化為選單選項格式
         return array_map(
             fn(StockholderGift $data) => $data->formatforOption(),

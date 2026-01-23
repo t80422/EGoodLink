@@ -6,6 +6,7 @@ use App\Entities\Order;
 use App\Entities\StockholderGift;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
+use PhpParser\Node\Expr\FuncCall;
 
 /**
  * 股東會資訊
@@ -156,6 +157,31 @@ class StockholderGiftsModel extends Model
         $builder->where('sg_MeetingDate >=', $startDate)
             ->where('sg_MeetingDate <=', $endDate);
 
+        return $builder->get()->getResult($this->returnType);
+    }
+
+    /**
+     * 取得每個股號的最新一筆股東會資料
+     * 
+     * @return array 每個股號的最新股東會資料
+     */
+    public function getNewestSG()
+    {
+        // 建立子查詢：找出每個股號的最新會議日期
+        $subQuery = $this->db->table('stockholder_gifts')
+            ->select('sg_StockCode, MAX(sg_MeetingDate) as max_date')
+            ->groupBy('sg_StockCode');
+        
+        // 主查詢：JOIN 子查詢取得完整資料
+        $builder = $this->builder();
+        $builder->select('stockholder_gifts.*')
+            ->join(
+                "({$subQuery->getCompiledSelect()}) as latest",
+                'stockholder_gifts.sg_StockCode = latest.sg_StockCode 
+                 AND stockholder_gifts.sg_MeetingDate = latest.max_date',
+                'inner'
+            );
+        
         return $builder->get()->getResult($this->returnType);
     }
 
@@ -384,11 +410,11 @@ class StockholderGiftsModel extends Model
                 'p.p_qty >' => 0,
             ]);
 
-        $year = date('Y');
-        $startDate = $year . '-01-01';
-        $endDate = $year . '-12-31';
-        $builder->where('sg_MeetingDate >=', $startDate)
-            ->where('sg_MeetingDate <=', $endDate);
+        // $year = date('Y');
+        // $startDate = $year . '-01-01';
+        // $endDate = $year . '-12-31';
+        // $builder->where('sg_MeetingDate >=', $startDate)
+        //     ->where('sg_MeetingDate <=', $endDate);
 
         $builder->groupBy('stockholder_gifts.sg_Id');
 
