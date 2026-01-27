@@ -14,6 +14,8 @@ for ($page = 1; $page <= $pages; $page++) {
 
         $imgPath1 = $pic_data[$tableNumber] ?? '';
         $imgPath2 = $pic_data[$tableNumber + 1] ?? '';
+        log_message('debug',$imgPath1);
+        log_message('debug',$imgPath2);
         $td_height = "265";
         $height = "260";
         echo "<tr>";

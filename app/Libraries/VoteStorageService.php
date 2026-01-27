@@ -92,7 +92,7 @@ class VoteStorageService
 
         foreach ($fileNames as $name) {
             $file = self::UPLOAD_DIR . $stockCode . DIRECTORY_SEPARATOR . $name;
-
+            
             if (file_exists($file)) {
                 //$paths[] = $stockCode . '/' . $name;
 				$paths[] = $name;

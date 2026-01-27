@@ -280,7 +280,7 @@ class StockholderGiftsController extends BaseApiController
         $tmpstr = explode("_", $filename);
         $tmpstr2 = explode(".", $tmpstr[1]);
         $path = WRITEPATH . 'uploads/votes/' . $tmpstr2[0] . "/" . $filename;
-
+        log_message('debug',$path);
         if (!file_exists($path)) {
             return $this->response->setStatusCode(404);
         }
